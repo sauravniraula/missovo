@@ -1,9 +1,9 @@
 //! The MCP server and the apps connected to it. Only the user gets here: no
 //! tool can reach these commands.
 
-use missovo_core::MailAccess;
-use missovo_core::store::Store;
-use missovo_mcp::{ConnectRequest, ConnectedApp, McpPermissions, McpServer, McpServerInfo};
+use opentelex_core::MailAccess;
+use opentelex_core::store::Store;
+use opentelex_mcp::{ConnectRequest, ConnectedApp, McpPermissions, McpServer, McpServerInfo};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -32,7 +32,7 @@ impl Default for ServerSetting {
     }
 }
 
-fn load(store: &Store) -> missovo_core::Result<ServerSetting> {
+fn load(store: &Store) -> opentelex_core::Result<ServerSetting> {
     let stored = store.setting(KEY)?;
     Ok(stored
         .and_then(|value| serde_json::from_value(value).ok())
@@ -56,7 +56,7 @@ async fn apply(server: &McpServer, setting: ServerSetting) -> Reply<McpServerInf
 async fn call<T, F>(state: &AppState, work: F) -> Reply<T>
 where
     T: Send + 'static,
-    F: FnOnce(&McpServer) -> missovo_core::Result<T> + Send + 'static,
+    F: FnOnce(&McpServer) -> opentelex_core::Result<T> + Send + 'static,
 {
     let server = state.mcp.clone();
     blocking(move || work(&server)).await

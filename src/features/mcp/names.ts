@@ -1,6 +1,6 @@
 /** The product as people read it, and as apps list its server. MCP screens name it only through these. */
-export const APP_NAME = "Missovo";
-export const SERVER_NAME = "missovo";
+export const APP_NAME = "Opentelex";
+export const SERVER_NAME = "opentelex";
 
 /** Characters that show nothing, or change the order of what is around them. */
 const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]|(?! )\p{Zs}/u;

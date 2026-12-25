@@ -4,13 +4,13 @@ import type { UiOpen } from "../../src/lib/types";
 import { pageErrors } from "./errors";
 
 declare global {
-  interface Window { __missovoDemo: DemoHooks }
+  interface Window { __opentelexDemo: DemoHooks }
 }
 
 const rows = (page: Page) => page.getByRole("listbox", { name: "Conversations" }).getByRole("option");
 const row = (page: Page, text: string) => rows(page).filter({ hasText: text });
 const calls = (page: Page, name: string) =>
-  page.evaluate((n) => window.__missovoDemo.calls.filter((c) => c.name === n).map((c) => c.args as Record<string, unknown>), name);
+  page.evaluate((n) => window.__opentelexDemo.calls.filter((c) => c.name === n).map((c) => c.args as Record<string, unknown>), name);
 const scroller = (page: Page) => page.locator(".threads-scroll");
 const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
 const search = (page: Page) => page.getByRole("combobox", { name: "Search mail" });
@@ -50,7 +50,7 @@ test("opens a thread and loads older mail on scroll", async ({ page }) => {
 });
 
 test("a failed page of older mail offers a retry instead of looping", async ({ page }) => {
-  await page.evaluate(() => window.__missovoDemo.failNext("list_threads", "The mail store is busy."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("list_threads", "The mail store is busy."));
   await expect.poll(async () => {
     await scroller(page).evaluate((el) => el.scrollTo(0, el.scrollHeight));
     return page.getByText("The mail store is busy.").count();
@@ -132,8 +132,8 @@ test("shortcuts stay quiet while typing", async ({ page }) => {
 test("a rejected action rolls back and says why", async ({ page }) => {
   // The page itself records when the row leaves and returns, so a slow machine cannot miss it.
   await page.evaluate((subject) => {
-    window.__missovoDemo.failNext("thread_action", "The server refused to move this message.");
-    window.__missovoDemo.delay("thread_action", 300);
+    window.__opentelexDemo.failNext("thread_action", "The server refused to move this message.");
+    window.__opentelexDemo.delay("thread_action", 300);
     const shown = () => !!document.querySelector(".threads-body")?.textContent?.includes(subject);
     const log = [shown()];
     new MutationObserver(() => shown() !== log[log.length - 1] && log.push(shown())).observe(document.body, { childList: true, subtree: true });
@@ -240,7 +240,7 @@ test("unread filter keeps the thread being read", async ({ page }) => {
   await expect(row(page, "Lunch on Thursday?")).toHaveCount(0);
   await row(page, AGENDA).click();
   await expect(row(page, AGENDA)).not.toHaveAttribute("data-unread");
-  await page.evaluate(() => void window.__missovoDemo.deliver({ subject: "Fresh mail", text: "Hello" }));
+  await page.evaluate(() => void window.__opentelexDemo.deliver({ subject: "Fresh mail", text: "Hello" }));
   await expect(row(page, "Fresh mail")).toBeVisible();
   await expect(row(page, AGENDA)).toBeVisible();
   await row(page, PAPER).click();
@@ -254,7 +254,7 @@ test("new mail does not move the list or drop the selection", async ({ page }) =
   await expect(target).toBeVisible();
   const subject = await target.locator(".row-subject").innerText();
   const before = (await row(page, subject).boundingBox())!.y;
-  await page.evaluate(() => void window.__missovoDemo.deliver({ subject: "Fresh mail", text: "Hello" }));
+  await page.evaluate(() => void window.__opentelexDemo.deliver({ subject: "Fresh mail", text: "Hello" }));
   await expect(nav(page).getByRole("button", { name: /All inboxes/ })).toContainText(/1[01]/);
   await page.waitForTimeout(200);
   expect(Math.abs((await row(page, subject).boundingBox())!.y - before)).toBeLessThanOrEqual(1);
@@ -264,7 +264,7 @@ test("new mail does not move the list or drop the selection", async ({ page }) =
 });
 
 test("a list that fails to load can be retried", async ({ page }) => {
-  await page.evaluate(() => window.__missovoDemo.failNext("list_threads", "The mail store is busy."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("list_threads", "The mail store is busy."));
   await nav(page).getByRole("button", { name: "Sent" }).click();
   await expect(page.getByRole("alert")).toContainText("The mail store is busy.");
   await page.getByRole("button", { name: "Try again" }).click();
@@ -311,7 +311,7 @@ test("links that lie about their domain ask first, others are limited to safe sc
       const { useApp } = (await import(path)) as typeof import("../../src/lib/app");
       useApp.getState().openLink(u!, t);
     }, [url, text]);
-  const opened = () => page.evaluate(() => window.__missovoDemo.opened);
+  const opened = () => page.evaluate(() => window.__opentelexDemo.opened);
 
   await open("https://links.example.com/a", "example.com");
   await expect.poll(opened).toEqual(["https://links.example.com/a"]);
@@ -380,7 +380,7 @@ test("a thread opened by a connected app stays unread until the user touches it"
   const unread = page.locator(".row[data-unread]").last();
   const id = Number((await unread.getAttribute("id"))!.replace("thread-", ""));
   const reads = async () => (await calls(page, "thread_action")).filter((c) => (c.action as { kind: string }).kind === "read");
-  await page.evaluate((threadId) => window.__missovoDemo.emit("ui:open", { what: "thread", threadId }), id);
+  await page.evaluate((threadId) => window.__opentelexDemo.emit("ui:open", { what: "thread", threadId }), id);
   await expect(page.locator(".pane-main .r-msg").first()).toBeVisible();
   await page.waitForTimeout(300);
   expect(await reads()).toEqual([]);
@@ -399,7 +399,7 @@ test("undo puts a thread back in the folder it came from, from any list", async 
 });
 
 test("shows what a connected app asks for, without closing an open editor", async ({ page }) => {
-  const ask = (payload: UiOpen) => page.evaluate((p) => window.__missovoDemo.emit("ui:open", p), payload);
+  const ask = (payload: UiOpen) => page.evaluate((p) => window.__opentelexDemo.emit("ui:open", p), payload);
   const subject = page.getByRole("textbox", { name: "Subject" });
   const id = Number((await row(page, PAPER).getAttribute("id"))!.replace("thread-", ""));
 

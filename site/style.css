@@ -35,6 +35,8 @@ h3 { font-size: 18px; line-height: 1.35; }
 .hero { padding-block: 88px 56px; text-align: center; }
 .hero h1 { font-size: clamp(44px, 8vw, 88px); }
 .hero p { max-width: 620px; margin: 24px auto 0; font-size: 20px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.hero .button { display: inline-block; padding: 12px 28px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 17px; font-weight: 600; text-decoration: none; }
+.hero .button:hover { opacity: .85; }
 .hero .status { margin-top: 20px; font-size: 15px; }
 .shot { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgb(0 0 0 / 18%); width: 100%; }
 
@@ -42,6 +44,8 @@ section { padding-block: 104px 0; }
 h2 { font-size: clamp(32px, 4.6vw, 52px); }
 .lead { max-width: 620px; margin-top: 18px; color: var(--muted); font-size: 19px; }
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 48px; margin-top: 48px; }
+.features.two { grid-template-columns: repeat(2, 1fr); }
+.features p a { color: var(--text); }
 .features p { margin-top: 6px; color: var(--muted); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
 .split .shot { border-radius: 22px; }
@@ -68,7 +72,7 @@ footer div { display: flex; gap: 24px; }
   .hero { padding-block: 48px 40px; }
   .hero p { font-size: 18px; }
   section { padding-block: 72px 0; }
-  .features { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
+  .features, .features.two { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
   .split { grid-template-columns: 1fr; gap: 40px; }
   .panel { padding: 32px 24px; margin-top: 72px; }
   .top nav { gap: 16px; }

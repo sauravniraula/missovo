@@ -3,9 +3,11 @@ use std::path::PathBuf;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use missovo_core::MailAccess;
-use missovo_core::models::{Address, Folder, ThreadAction, ThreadDetail, ThreadPage, ThreadQuery};
-use missovo_sync::Event;
+use opentelex_core::MailAccess;
+use opentelex_core::models::{
+    Address, Folder, ThreadAction, ThreadDetail, ThreadPage, ThreadQuery,
+};
+use opentelex_sync::Event;
 use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_fs::FsExt;
 use tauri_plugin_opener::OpenerExt;

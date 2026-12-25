@@ -1,4 +1,4 @@
-# Missovo
+# Opentelex
 
 A mail client for the desktop. It keeps a copy of your mail on your own computer, works with
 any IMAP and SMTP provider, and lets AI apps you choose use your mailbox through MCP.
@@ -11,7 +11,7 @@ Built with Rust, Tauri 2 and React, for macOS and Linux.
 
 ## Install it
 
-Download it from the [latest release](https://github.com/sauravniraula/missovo/releases/latest),
+Download it from the [latest release](https://github.com/sauravniraula/opentelex/releases/latest),
 which also says how to open it. There are files for Macs with Apple silicon and for Linux on
 x86-64 and ARM64.
 
@@ -37,14 +37,14 @@ cargo test --workspace
 npm run typecheck && npm run test:ui
 ```
 
-`MISSOVO_DATA_DIR=<folder>` uses another mailbox, and can run beside the normal one.
-`MISSOVO_LOG=missovo=debug` logs more, to stderr. Debug builds also accept
-`MISSOVO_INSECURE_FILE_SECRETS=<file>`, which keeps passwords in a plain file instead of the
+`OPENTELEX_DATA_DIR=<folder>` uses another mailbox, and can run beside the normal one.
+`OPENTELEX_LOG=opentelex=debug` logs more, to stderr. Debug builds also accept
+`OPENTELEX_INSECURE_FILE_SECRETS=<file>`, which keeps passwords in a plain file instead of the
 keychain. Use it for automated runs only.
 
 ## Add an account
 
-Enter your address. Missovo finds the servers, and you can change them.
+Enter your address. Opentelex finds the servers, and you can change them.
 
 Most providers want an **app password** instead of your usual one:
 
@@ -56,11 +56,11 @@ Most providers want an **app password** instead of your usual one:
 | Outlook.com, Microsoft 365, iCloud | Not supported yet |
 
 For Gmail you can also sign in on Google's own page in the browser. A work account may need its
-administrator to allow Missovo.
+administrator to allow Opentelex.
 
 ## Register the app with Google
 
-Only whoever builds Missovo does this. Google opens its sign-in page for registered apps only, so
+Only whoever builds Opentelex does this. Google opens its sign-in page for registered apps only, so
 the registration is built in. Copy `config/oauth.env.example` to `config/oauth.env`, which Git
 ignores, fill it in and build. Without it the app works, but has no Google sign-in.
 
@@ -80,38 +80,39 @@ sign in again.
 
 ## Open it when the computer starts
 
-Turn this on under Settings, General. Missovo can also start in the background: no window, but
-mail, notifications and the MCP server run. Click the Dock icon to see the window. This works in
-the installed app only, not in development builds or from a mounted disk image. macOS lists it
-in System Settings, General, Login Items, where you can also turn it off.
+Turn this on under Settings, General. Opentelex can also start in the background: no window, but
+mail, notifications and the MCP server run. Click the icon in the menu bar or the Dock to
+see the window. This works in the installed app only, not in development builds or from a mounted
+disk image. macOS lists it in System Settings, General, Login Items, where you can also turn it
+off.
 
 ## Use it with AI
 
-Missovo runs an MCP server that AI apps connect to. It is off at first.
+Opentelex runs an MCP server that AI apps connect to. It is off at first.
 
-1. In Missovo, open Settings, MCP and turn the server on.
+1. In Opentelex, open Settings, MCP and turn the server on.
 2. Give your AI app the address `http://127.0.0.1:47615/mcp`:
 
    **Claude Code**
 
    ```sh
-   claude mcp add --transport http missovo http://127.0.0.1:47615/mcp
+   claude mcp add --transport http opentelex http://127.0.0.1:47615/mcp
    ```
 
-   Then type `/mcp` in Claude Code and sign in to missovo.
+   Then type `/mcp` in Claude Code and sign in to opentelex.
 
    **Cursor**, in `~/.cursor/mcp.json`:
 
    ```json
-   { "mcpServers": { "missovo": { "url": "http://127.0.0.1:47615/mcp" } } }
+   { "mcpServers": { "opentelex": { "url": "http://127.0.0.1:47615/mcp" } } }
    ```
 
    **Other apps**: add a remote or streamable HTTP server with that address and choose OAuth
    if asked.
-3. Your browser opens a page with a four-digit code. Missovo shows the same code. Compare them,
-   choose what the app may do, and allow it in Missovo.
+3. Your browser opens a page with a four-digit code. Opentelex shows the same code. Compare them,
+   choose what the app may do, and allow it in Opentelex.
 
-Missovo must be open whenever the AI app uses it. Turning the server off ends every connection
+Opentelex must be open whenever the AI app uses it. Turning the server off ends every connection
 at once; apps you allowed are remembered for when you turn it on again.
 
 **Apps that run in a cloud** cannot reach your computer. That includes claude.ai, ChatGPT and
@@ -131,20 +132,20 @@ All are off until you turn them on, and you can change them or disconnect the ap
 - **Allow sending**: send drafts. They wait in the outbox for at least 30 seconds, where you
   can take them back.
 - **Manage accounts and settings**: start adding an account, sign in again, change settings.
-  Passwords are typed into Missovo's own forms and never go through an AI app.
+  Passwords are typed into Opentelex's own forms and never go through an AI app.
 
-Some things **always ask you in Missovo**, whatever the switches say: attaching files, sending a
+Some things **always ask you in Opentelex**, whatever the switches say: attaching files, sending a
 message with attachments, removing an account, changing a signature, turning on remote images,
 turning off notifications and changing what happens at login. Cancel is the default, no answer counts as no, and after a no
-Missovo does not ask the same thing again for five minutes. An app can never change its own
+Opentelex does not ask the same thing again for five minutes. An app can never change its own
 switches.
 
-Mail can contain text written to trick an AI. Missovo marks mail as untrusted for the connected
+Mail can contain text written to trick an AI. Opentelex marks mail as untrusted for the connected
 app, but no marking is certain to work. Leave sending off unless you need it.
 
 ## Privacy
 
-Missovo has no servers, no tracking and no telemetry. It connects to:
+Opentelex has no servers, no tracking and no telemetry. It connects to:
 
 - your mail providers, to fetch and send mail;
 - Google or Microsoft, if you sign in through them;
@@ -152,13 +153,13 @@ Missovo has no servers, no tracking and no telemetry. It connects to:
   receives the address you entered) and Mozilla's public list of mail settings;
 - senders' servers, only when you allow remote images, open a link or unsubscribe.
 
-**Missovo itself sends no mail to any AI service.** An app you connect may send whatever it
+**Opentelex itself sends no mail to any AI service.** An app you connect may send whatever it
 reads to its own AI provider. That is between you and that app, so connect only apps you trust.
 
-Mail, attachments and drafts are stored in `~/Library/Application Support/Missovo`, readable by
-your user account but not encrypted by Missovo; use FileVault for that. Passwords and tokens are
+Mail, attachments and drafts are stored in `~/Library/Application Support/Opentelex`, readable by
+your user account but not encrypted by Opentelex; use FileVault for that. Passwords and tokens are
 in the macOS keychain, or the Secret Service (GNOME Keyring, KWallet) on Linux. There, the mail is
-in `~/.local/share/Missovo`.
+in `~/.local/share/Opentelex`.
 
 ## Release a new version
 
@@ -166,8 +167,8 @@ in `~/.local/share/Missovo`.
 2. On GitHub, open Actions, Release and run the workflow on `main`. It tests and builds
    everything, then makes the tag and the release. If anything fails, nothing is published.
 
-The Google registration comes from the repository secrets `MISSOVO_GOOGLE_CLIENT_ID` and
-`MISSOVO_GOOGLE_CLIENT_SECRET`.
+The Google registration comes from the repository secrets `OPENTELEX_GOOGLE_CLIENT_ID` and
+`OPENTELEX_GOOGLE_CLIENT_SECRET`.
 
 ## Website
 
@@ -176,18 +177,18 @@ the app does, so change both together.
 
 ```sh
 npx wrangler pages dev site                              # look at it
-npx wrangler pages deploy site --project-name missovo    # publish it
+npx wrangler pages deploy site --project-name opentelex    # publish it
 ```
 
 ## Known limits
 
 - No Windows version. Linux is tested automatically only.
 - No calendar, no contacts app, no rules, no PGP or S/MIME.
-- Snoozing and scheduled sending happen in Missovo, so it has to be running. Closing the window
+- Snoozing and scheduled sending happen in Opentelex, so it has to be running. Closing the window
   keeps it running; Cmd+Q quits it.
-- Other programs you run can read Missovo's files. The MCP switches limit connected apps, not
+- Other programs you run can read Opentelex's files. The MCP switches limit connected apps, not
   malware.
-- The server's address is fixed. If its port is taken, Missovo tells you and you can choose
+- The server's address is fixed. If its port is taken, Opentelex tells you and you can choose
   another; then change the address in your AI apps too.
 
 ## License

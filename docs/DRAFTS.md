@@ -13,7 +13,7 @@ work with. The sync engine keeps it equal to the server's Drafts folder.
 ## Server sync
 
 **Identity.** Each draft gets a random key when it is first saved. The uploaded copy carries it as
-`X-Missovo-Draft: <key>` and has its own Message-ID. The header is trusted only in the Drafts
+`X-Opentelex-Draft: <key>` and has its own Message-ID. The header is trusted only in the Drafts
 folder, and neither it nor `Bcc` may appear in mail that is sent.
 
 **Up.** A draft is uploaded once it has not changed for 15 seconds, or at once when its window is

@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use missovo_core::{Error, Result, Secrets};
+use opentelex_core::{Error, Result, Secrets};
 
 pub struct FileSecrets {
     path: PathBuf,

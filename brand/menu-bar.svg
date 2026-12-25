@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
+  <title>Opentelex, for the macOS menu bar</title>
+  <!-- One colour: macOS only uses the shape. Saved as src-tauri/icons/menu-bar.png at 36 px. -->
+  <mask id="gap">
+    <rect width="18" height="18" fill="#fff"/>
+    <path d="M1.5 6.7L9 11.9L16.5 6.7V18H1.5Z" fill="#000" stroke="#000" stroke-width="2.2"/>
+  </mask>
+  <path d="M3.6 3.3Q3.6 2.2 4.7 2.2H13.3Q14.4 2.2 14.4 3.3V12H3.6Z" mask="url(#gap)"/>
+  <path d="M1.5 6.7L9 11.9L16.5 6.7V14.2Q16.5 15.7 15 15.7H3Q1.5 15.7 1.5 14.2Z"/>
+</svg>

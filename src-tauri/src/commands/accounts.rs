@@ -1,6 +1,6 @@
-use missovo_core::models::{Account, AuthKind, ServerSettings};
-use missovo_core::{Credential, MailAccess};
-use missovo_sync::Event;
+use opentelex_core::models::{Account, AuthKind, ServerSettings};
+use opentelex_core::{Credential, MailAccess};
+use opentelex_sync::Event;
 use serde::Deserialize;
 use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_opener::OpenerExt;
@@ -25,7 +25,7 @@ pub async fn list_accounts(state: State<'_, AppState>) -> Reply<Vec<Account>> {
 #[tauri::command]
 pub async fn detect_settings(email: String) -> Reply<ServerSettings> {
     // The compiler cannot prove this future `Send`, so it gets its own thread.
-    blocking(move || tauri::async_runtime::block_on(missovo_auth::detect(email.trim()))).await
+    blocking(move || tauri::async_runtime::block_on(opentelex_auth::detect(email.trim()))).await
 }
 
 #[tauri::command]
@@ -76,7 +76,7 @@ pub async fn add_account_oauth<R: Runtime>(
         .sign_in(&provider, email.trim(), |url| {
             app.opener()
                 .open_url(url, None::<&str>)
-                .map_err(|_| missovo_core::Error::Invalid("Could not open your browser.".into()))
+                .map_err(|_| opentelex_core::Error::Invalid("Could not open your browser.".into()))
         })
         .await
         .map_err(|e| e.to_string())?;
@@ -211,10 +211,10 @@ fn refuse_password_account(existing: Option<&Account>) -> Reply<()> {
 
 /// Signs in to both servers without changing anything.
 async fn verify(server: &ServerSettings, credential: &Credential) -> Reply<()> {
-    missovo_sync::verify(server, credential)
+    opentelex_sync::verify(server, credential)
         .await
         .map_err(|e| format!("Incoming mail (IMAP): {e}"))?;
-    missovo_smtp::verify(server, credential)
+    opentelex_smtp::verify(server, credential)
         .await
         .map_err(|e| format!("Outgoing mail (SMTP): {e}"))
 }

@@ -1,20 +1,20 @@
 [package]
-name = "missovo"
+name = "opentelex"
 version.workspace = true
 edition.workspace = true
-default-run = "missovo"
+default-run = "opentelex"
 
 [lib]
-name = "missovo_app"
+name = "opentelex_app"
 
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
-missovo-auth = { version = "0.1.0", path = "../crates/missovo-auth" }
-missovo-core = { version = "0.1.0", path = "../crates/missovo-core" }
-missovo-mcp = { version = "0.1.0", path = "../crates/missovo-mcp" }
-missovo-smtp = { version = "0.1.0", path = "../crates/missovo-smtp" }
-missovo-sync = { version = "0.1.0", path = "../crates/missovo-sync" }
+opentelex-auth = { version = "0.1.0", path = "../crates/opentelex-auth" }
+opentelex-core = { version = "0.1.0", path = "../crates/opentelex-core" }
+opentelex-mcp = { version = "0.1.0", path = "../crates/opentelex-mcp" }
+opentelex-smtp = { version = "0.1.0", path = "../crates/opentelex-smtp" }
+opentelex-sync = { version = "0.1.0", path = "../crates/opentelex-sync" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tauri = { version = "2.13.1", features = [] }
@@ -36,6 +36,7 @@ block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSApplication", "NSButton", "NSControl", "NSPanel", "NSResponder", "NSView", "NSWindow", "block2"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL"] }
+tauri = { version = "2.13.1", features = ["tray-icon"] }
 objc2-service-management = { version = "0.3.2", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"] }
 xattr = "1"
 

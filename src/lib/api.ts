@@ -45,7 +45,7 @@ function getHost(): Promise<Host> {
   if (host) return host;
   if (inTauri) host = tauriHost();
   else if (import.meta.env.DEV) host = import("./demo").then((m) => m.demoHost);
-  else host = Promise.reject("Missovo runs as a desktop app. Open it from your applications.");
+  else host = Promise.reject("Opentelex runs as a desktop app. Open it from your applications.");
   return host;
 }
 

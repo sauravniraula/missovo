@@ -154,8 +154,8 @@ function Thread({ id }: { id: number }) {
       if (key === "reply" || key === "replyAll" || key === "forward") replyLast(key);
       else if (key === "snooze") setSnoozeAnchor(snoozeButton.current);
     };
-    window.addEventListener("missovo:key", onKey);
-    return () => window.removeEventListener("missovo:key", onKey);
+    window.addEventListener("opentelex:key", onKey);
+    return () => window.removeEventListener("opentelex:key", onKey);
   }, [replyLast]);
 
   if (!detail || !thread || !messages) {

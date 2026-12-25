@@ -1,4 +1,4 @@
-//! The native menu. macOS needs the Edit items for copy and paste to work.
+//! The native menus. macOS needs the Edit items for copy and paste to work.
 
 use tauri::menu::{AboutMetadata, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -8,6 +8,8 @@ use crate::quit;
 use crate::state::AppState;
 use crate::window;
 
+#[cfg(target_os = "macos")]
+const OPEN: &str = "menu:open";
 const COMPOSE: &str = "menu:compose";
 const SETTINGS: &str = "menu:settings";
 const CHECK_MAIL: &str = "menu:check-mail";
@@ -92,8 +94,29 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     Ok(menu)
 }
 
+/// The menu of the icon in the menu bar.
+#[cfg(target_os = "macos")]
+pub fn for_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let line = || PredefinedMenuItem::separator(app);
+    Menu::with_items(
+        app,
+        &[
+            &item(OPEN, &format!("Open {APP_NAME}"))?,
+            &line()?,
+            &item(COMPOSE, "New Message")?,
+            &item(CHECK_MAIL, "Check for New Mail")?,
+            &line()?,
+            &item(SETTINGS, "Settings\u{2026}")?,
+            &item(QUIT, &format!("Quit {APP_NAME}"))?,
+        ],
+    )
+}
+
 pub fn on_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     match event.id().as_ref() {
+        #[cfg(target_os = "macos")]
+        OPEN => window::show(app),
         name @ (COMPOSE | SETTINGS) => {
             window::show(app);
             if let Err(e) = app.emit(name, ()) {

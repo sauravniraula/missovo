@@ -1,7 +1,7 @@
 # MCP
 
-Missovo's MCP server speaks streamable HTTP and uses OAuth. There is no stdio server and no
-separate program: `crates/missovo-mcp` is a library that the app runs while it is open.
+Opentelex's MCP server speaks streamable HTTP and uses OAuth. There is no stdio server and no
+separate program: `crates/opentelex-mcp` is a library that the app runs while it is open.
 
 ## Address
 
@@ -26,7 +26,7 @@ OAuth 2.1 as in the MCP authorization spec (check the current revision):
   desktop clients that need them (Cursor uses `cursor://`; check).
 - `/authorize`: PKCE S256 required, exact redirect match, `state` returned, `resource` checked,
   `iss` added to the answer. The page is static, cannot approve anything, and shows a
-  four-digit code: "Allow this app in Missovo". **The decision is made in Missovo's own window**,
+  four-digit code: "Allow this app in Opentelex". **The decision is made in Opentelex's own window**,
   so no web page can click it. The browser page then goes on to the app by itself.
 - `/token`: codes are single use and live one minute. Access tokens live one hour, refresh
   tokens 60 days and rotate; reuse of an old one ends that app's access. `/revoke` too.
@@ -43,7 +43,7 @@ the token that opened them.
 ## Parity
 
 Everything the app can do is available over MCP. This table is the contract: each command in
-`src/lib/types.ts` maps to a tool. A test in `crates/missovo-mcp` reads `types.ts` and fails when
+`src/lib/types.ts` maps to a tool. A test in `crates/opentelex-mcp` reads `types.ts` and fails when
 a command is missing here.
 
 | Command | Tool | Needs | Runs in |
@@ -74,10 +74,10 @@ a command is missing here.
 | app_settings | get_settings | - | store |
 | set_app_settings | update_settings | manage | app |
 | mcp_server, mcp_apps | get_settings (address and this app's own permissions only) | - | server |
-| set_mcp_server, update_mcp_app, disconnect_mcp_app, mcp_requests, answer_mcp_request | open_in_missovo (settings, mcp): only the user can change these | - | app |
+| set_mcp_server, update_mcp_app, disconnect_mcp_app, mcp_requests, answer_mcp_request | open_in_opentelex (settings, mcp): only the user can change these | - | app |
 
 Beyond the app: save_summary, set_categories (changes), list_uncategorised, and
-open_in_missovo to show a thread, draft, search or settings page.
+open_in_opentelex to show a thread, draft, search or settings page.
 
 Never sent to a connected app: passwords, tokens, client secrets, API keys. No tool
 takes one as an argument, since it would pass through an AI provider.
@@ -87,7 +87,7 @@ takes one as an argument, since it would pass through an AI provider.
 Reading comes with the connection. `allowChanges`, `allowSend` and `allowManage` are stored per
 connected app and all off unless the user turns them on while connecting or later. No tool can
 change them. Attaching a local file, sending a draft with attachments, removing an account,
-turning on remote images, turning off notifications and changing a signature always ask in Missovo.
+turning on remote images, turning off notifications and changing a signature always ask in Opentelex.
 
 ## Work that needs the app
 

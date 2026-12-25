@@ -3,19 +3,19 @@ import type { UiOpen } from "../../src/lib/types";
 
 type Call = { name: string; args: any };
 const calls = (page: Page, name: string): Promise<Call[]> =>
-  page.evaluate((n) => window.__missovoDemo.calls.filter((c) => c.name === n) as Call[], name);
+  page.evaluate((n) => window.__opentelexDemo.calls.filter((c) => c.name === n) as Call[], name);
 const failNext = (page: Page, name: string, message: string) =>
-  page.evaluate(([n, m]) => window.__missovoDemo.failNext(n as never, m), [name, message]);
+  page.evaluate(([n, m]) => window.__opentelexDemo.failNext(n as never, m), [name, message]);
 const delay = (page: Page, name: string, ms: number) =>
-  page.evaluate(([n, d]) => window.__missovoDemo.delay(n as never, d as number), [name, ms] as const);
+  page.evaluate(([n, d]) => window.__opentelexDemo.delay(n as never, d as number), [name, ms] as const);
 
 /** What the core does when a connected app wants something shown. */
-const request = (page: Page, payload: UiOpen) => page.evaluate((p) => window.__missovoDemo.emit("ui:open", p), payload);
+const request = (page: Page, payload: UiOpen) => page.evaluate((p) => window.__opentelexDemo.emit("ui:open", p), payload);
 
 /** The first-run window. */
 async function openFirst(page: Page) {
   await page.goto("/?demo=empty");
-  await expect(page.getByRole("heading", { name: "Missovo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Opentelex" })).toBeVisible();
 }
 /** The dialog, opened from settings. */
 async function openDialog(page: Page) {
@@ -42,7 +42,7 @@ test("password account, first run", async ({ page }) => {
   await expect(page.getByLabel("App password")).toBeFocused();
   await expect(page.getByText("Fastmail needs an app password.")).toBeVisible();
   await page.getByRole("button", { name: "Open help page" }).click();
-  expect(await page.evaluate(() => window.__missovoDemo.opened)).toEqual(["https://app.fastmail.com/settings/security"]);
+  expect(await page.evaluate(() => window.__opentelexDemo.opened)).toEqual(["https://app.fastmail.com/settings/security"]);
 
   await page.getByLabel("App password").fill("hunter2-secret");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

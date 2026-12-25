@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.MISSOVO_PORT ?? 1420);
+const port = Number(process.env.OPENTELEX_PORT ?? 1420);
 
 export default defineConfig({
   testDir: ".",
@@ -19,7 +19,7 @@ export default defineConfig({
     command: `npm run dev -- --port ${port}`,
     cwd: "../..",
     url: `http://localhost:${port}`,
-    env: { MISSOVO_TEST: "1" },
+    env: { OPENTELEX_TEST: "1" },
     reuseExistingServer: true,
   },
 });

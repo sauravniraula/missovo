@@ -3,7 +3,7 @@
 `npm install`, then `npm run dev -- --port <yours>`. Any browser gets the demo backend.
 `?demo=empty` has no accounts, `?demo=plain` has no categories, gists or summaries.
 
-UI tests: `MISSOVO_PORT=<yours> npm run test:ui -- tests/ui/<your>.spec.ts`. The dev server starts by itself, with
+UI tests: `OPENTELEX_PORT=<yours> npm run test:ui -- tests/ui/<your>.spec.ts`. The dev server starts by itself, with
 hot reload off so edits by others do not reload your page mid-test. Start your spec's page with `page.goto("/")`.
 
 ## Data (src/lib)
@@ -18,8 +18,8 @@ hot reload off so edits by others do not reload your page mid-test. Start your s
 | `lib/times` | `snoozeChoices()`, `sendLaterChoices()`, `toLocalInput(ts)` |
 | `lib/layers` | `useLayer(open, onClose)`: Escape handling for your own overlay, also pauses the mail shortcuts. Dialog and Menu already do it. `isTyping(target)` |
 
-- Window event `missovo:composer` (detail: key) asks an open editor to come forward and take focus.
-- Window event `missovo:key` is described in app-types.ts. The shell sends `snooze` only when a thread is open in the
+- Window event `opentelex:composer` (detail: key) asks an open editor to come forward and take focus.
+- Window event `opentelex:key` is described in app-types.ts. The shell sends `snooze` only when a thread is open in the
   reader and nothing is ticked in the list.
 - `compose(init)` does not touch the body. Signatures and quoting belong to the compose feature.
 - Toasts with `until` show the text and the seconds left, so write `{ text: "Sending", until: item.sendAt, action }`.

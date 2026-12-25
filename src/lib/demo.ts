@@ -5,7 +5,7 @@
 //   ?demo=mcp     the MCP server is on, with two connected apps
 //   (combine with commas)
 //
-// Tests can reach window.__missovoDemo:
+// Tests can reach window.__opentelexDemo:
 //   calls            every command so far, as { name, args }
 //   opened           URLs handed to the system browser
 //   failNext(name, message)   the next call to that command rejects
@@ -151,7 +151,7 @@ function emit<E extends keyof Events>(event: E, payload?: Events[E]) {
 }
 
 // ---- small stored settings, kept for the browser tab ----
-const SETTINGS_KEY = "missovo.demo.settings";
+const SETTINGS_KEY = "opentelex.demo.settings";
 let appSettings: AppSettings = { ...DEFAULT_APP_SETTINGS, ...JSON.parse(sessionStorage.getItem(SETTINGS_KEY) ?? "{}") };
 
 function detect(email: string): ServerSettings {
@@ -163,7 +163,7 @@ function detect(email: string): ServerSettings {
   });
   if (["gmail.com", "googlemail.com"].includes(domain)) return make("gmail", "imap.gmail.com", "smtp.gmail.com", ["oauth", "password"], "Google needs an app password here, not your usual one. Turn on 2-Step Verification first.", "https://myaccount.google.com/apppasswords");
   if (["outlook.com", "hotmail.com", "live.com"].includes(domain)) return make("outlook", "outlook.office365.com", "smtp.office365.com", ["oauth"], null, null);
-  if (["icloud.com", "me.com"].includes(domain)) return make("icloud", "imap.mail.me.com", "smtp.mail.me.com", ["password"], "Create an app-specific password for Missovo in your Apple account.", "https://account.apple.com");
+  if (["icloud.com", "me.com"].includes(domain)) return make("icloud", "imap.mail.me.com", "smtp.mail.me.com", ["password"], "Create an app-specific password for Opentelex in your Apple account.", "https://account.apple.com");
   if (domain.startsWith("yahoo.")) return make("yahoo", "imap.mail.yahoo.com", "smtp.mail.yahoo.com", ["password"], "Yahoo needs an app password.", "https://login.yahoo.com/account/security");
   if (domain === "fastmail.com") return make("fastmail", "imap.fastmail.com", "smtp.fastmail.com", ["password"], "Fastmail needs an app password.", "https://app.fastmail.com/settings/security");
   return make("imap", `imap.${domain}`, `smtp.${domain}`, ["password"], null, null);
@@ -188,7 +188,7 @@ function addAccount(email: string, displayName: string, settings: ServerSettings
   folders = [...folders, ...roles.map(([role, name], i): Folder => ({ id: id * 100 + i + 1, accountId: id, name, path: name, role, unread: 0, total: 0 }))];
   window.setTimeout(() => {
     accounts = accounts.map((a) => (a.id === id ? { ...a, status: "idle", lastSync: now() } : a));
-    deliver({ accountId: id, from: { name: "Missovo", email: "hello@missovo.example" }, subject: "This account is ready", text: "Your mail is in sync." });
+    deliver({ accountId: id, from: { name: "Opentelex", email: "hello@opentelex.example" }, subject: "This account is ready", text: "Your mail is in sync." });
     emit("accounts:changed");
   }, 700);
   emit("accounts:changed");
@@ -467,9 +467,9 @@ const demo = {
 };
 export type DemoHooks = typeof demo;
 declare global {
-  interface Window { __missovoDemo: DemoHooks }
+  interface Window { __opentelexDemo: DemoHooks }
 }
-window.__missovoDemo = demo;
+window.__opentelexDemo = demo;
 
 export const demoHost: Host = {
   async call(name, args) {

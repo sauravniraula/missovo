@@ -1,0 +1,15 @@
+[package]
+name = "opentelex-e2e"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mail-builder = "2.0.2"
+opentelex-core = { version = "0.1.0", path = "../opentelex-core" }
+
+[dev-dependencies]
+opentelex-auth = { path = "../opentelex-auth" }
+opentelex-smtp = { path = "../opentelex-smtp" }
+opentelex-sync = { path = "../opentelex-sync" }
+tempfile = "3.27.0"
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "time"] }

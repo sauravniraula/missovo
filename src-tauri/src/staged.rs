@@ -7,8 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use missovo_core::store::Store;
-use missovo_core::{Error, Result};
+use opentelex_core::store::Store;
+use opentelex_core::{Error, Result};
 
 use crate::files;
 

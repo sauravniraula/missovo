@@ -10,7 +10,7 @@ import type { AppSettings, Draft, ThreadAction, ThreadQuery, ThreadSummary, UiOp
 const DEFAULT_SETTINGS: AppSettings = {
   theme: "system", undoSendSeconds: 10, loadRemoteImages: false, notifications: true, launchAtLogin: false, startHidden: false,
 };
-const THEME_KEY = "missovo.theme";
+const THEME_KEY = "opentelex.theme";
 
 export const useApp = create<AppState>()((set, get) => ({
   ready: false,
@@ -47,7 +47,7 @@ export const useApp = create<AppState>()((set, get) => ({
     const { accounts, composers, query } = get();
     const open = init.id ? composers.find((c) => c.draft.id === init.id) : undefined;
     if (open) {
-      window.dispatchEvent(new CustomEvent("missovo:composer", { detail: open.key }));
+      window.dispatchEvent(new CustomEvent("opentelex:composer", { detail: open.key }));
       return;
     }
     if (!accounts.length) {

@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const flag = process.argv.indexOf("--port");
-const port = Number(flag > 0 ? process.argv[flag + 1] : (process.env.MISSOVO_PORT ?? 1420));
+const port = Number(flag > 0 ? process.argv[flag + 1] : (process.env.OPENTELEX_PORT ?? 1420));
 
 export default defineConfig({
   plugins: [react()],
@@ -13,7 +13,7 @@ export default defineConfig({
     port,
     strictPort: true,
     // Edits must not reload a page in the middle of a test.
-    hmr: process.env.MISSOVO_TEST ? false : undefined,
+    hmr: process.env.OPENTELEX_TEST ? false : undefined,
     watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**", "**/tests/**", "**/dist/**"] },
   },
   optimizeDeps: {

@@ -1,4 +1,4 @@
-# Missovo visual design
+# Opentelex visual design
 
 Drawn from Mimestream and Apple Mail (solid selection, coloured mailbox icons, unread
 dots in the margin), Notion Mail (large subject, coloured labels, attachment tiles,

@@ -38,7 +38,7 @@ const VIEWS: [View, string, LucideIcon, string][] = [
 
 /** The reader owns replying and the snooze menu. It hears about it the same way as from the keyboard. */
 const tellReader = (detail: "reply" | "replyAll" | "forward" | "snooze") =>
-  window.dispatchEvent(new CustomEvent("missovo:key", { detail }));
+  window.dispatchEvent(new CustomEvent("opentelex:key", { detail }));
 
 /** Everything the palette can do right now. `thread` is the open one, once its state is known. */
 export function buildCommands(app: AppState, thread: ThreadSummary | null): Command[] {

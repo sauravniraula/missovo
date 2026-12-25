@@ -76,8 +76,8 @@ export function Editor({ composer, size, width }: { composer: Composer; size: Si
       if (useDock.getState().sizes[key] !== "large") setSize(key, "open");
       lastFocus.current?.focus();
     };
-    window.addEventListener("missovo:composer", onFocus);
-    return () => window.removeEventListener("missovo:composer", onFocus);
+    window.addEventListener("opentelex:composer", onFocus);
+    return () => window.removeEventListener("opentelex:composer", onFocus);
   }, [key]);
 
   useLayer(large, () => setSize(key, "open"));
