@@ -45,7 +45,7 @@ export function demoFolders(): Folder[] {
   );
 }
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { theme: "system", undoSendSeconds: 10, loadRemoteImages: false, notifications: true, launchAtLogin: false, startHidden: false };
+export const DEFAULT_APP_SETTINGS: AppSettings = { theme: "system", undoSendSeconds: 10, loadRemoteImages: false, notifications: true, notificationSound: true, launchAtLogin: false, startHidden: false };
 
 export const P = {
   me1: person(ME, "mara@lindqvist.studio"),

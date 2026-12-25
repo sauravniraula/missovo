@@ -23,6 +23,8 @@ pub struct AppSettings {
     pub undo_send_seconds: u32,
     pub load_remote_images: bool,
     pub notifications: bool,
+    /// Only counts while notifications are on.
+    pub notification_sound: bool,
     /// A copy. The system decides, see `login_item`.
     pub launch_at_login: bool,
     /// Only counts when the system opened the app at login.
@@ -36,6 +38,7 @@ impl Default for AppSettings {
             undo_send_seconds: 10,
             load_remote_images: false,
             notifications: true,
+            notification_sound: true,
             launch_at_login: false,
             start_hidden: false,
         }
@@ -117,6 +120,7 @@ mod tests {
         let older: AppSettings = serde_json::from_str(r#"{ "undoSendSeconds": 5 }"#).unwrap();
         assert_eq!(older.theme, Theme::System);
         assert!(!older.launch_at_login && !older.start_hidden && older.notifications);
+        assert!(older.notification_sound);
         let chosen: AppSettings = serde_json::from_str(r#"{ "theme": "dark" }"#).unwrap();
         assert_eq!(chosen.theme, Theme::Dark);
     }

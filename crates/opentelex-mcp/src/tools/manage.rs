@@ -132,7 +132,7 @@ pub static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "get_settings",
         title: "Show settings",
-        description: "Shows Opentelex's settings (theme, undo time, remote images, notifications, opening at login) and the \
+        description: "Shows Opentelex's settings (theme, undo time, remote images, notifications and their sound, opening at login) and the \
             address of its MCP server and what the user allows this app.",
         needs: None,
         hints: READ_OWN,
@@ -160,6 +160,7 @@ pub static TOOLS: &[ToolDef] = &[
                         "description": "Load images from the internet in every message, which tells senders that it was opened"
                     },
                     "notifications": { "type": "boolean" },
+                    "notification_sound": { "type": "boolean", "description": "Play the system's sound with a notification of new mail" },
                     "launch_at_login": { "type": "boolean", "description": "Open Opentelex when the user logs in to this computer" },
                     "start_hidden": { "type": "boolean", "description": "When opened at login, start without showing the window" }
                 }),
@@ -419,11 +420,12 @@ fn update_account(mail: &dyn Mailbox, args: UpdateAccount) -> Result<Reply, Stri
 }
 
 /// Name for clients, key in the setting.
-const SETTINGS: [(&str, &str); 6] = [
+const SETTINGS: [(&str, &str); 7] = [
     ("theme", "theme"),
     ("undo_send_seconds", "undoSendSeconds"),
     ("load_remote_images", "loadRemoteImages"),
     ("notifications", "notifications"),
+    ("notification_sound", "notificationSound"),
     ("launch_at_login", "launchAtLogin"),
     ("start_hidden", "startHidden"),
 ];
@@ -466,6 +468,7 @@ struct UpdateSettings {
     undo_send_seconds: Option<usize>,
     load_remote_images: Option<bool>,
     notifications: Option<bool>,
+    notification_sound: Option<bool>,
     launch_at_login: Option<bool>,
     start_hidden: Option<bool>,
 }
@@ -488,6 +491,7 @@ fn update_settings(args: UpdateSettings) -> Result<AppCall, String> {
         "undoSendSeconds": args.undo_send_seconds,
         "loadRemoteImages": args.load_remote_images,
         "notifications": args.notifications,
+        "notificationSound": args.notification_sound,
         "launchAtLogin": args.launch_at_login,
         "startHidden": args.start_hidden,
     });

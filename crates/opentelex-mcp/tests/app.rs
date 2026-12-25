@@ -537,6 +537,7 @@ async fn accounts_and_settings() {
         "theme: \"dark\"",
         "undo_send_seconds: 10",
         "launch_at_login: true",
+        "notification_sound: Opentelex's default",
         "start_hidden: Opentelex's default",
         "Make changes: off",
         "Manage accounts and settings: on",
@@ -655,8 +656,8 @@ async fn the_app_does_what_needs_the_app() {
         ),
         (
             "update_settings",
-            json!({ "undo_send_seconds": 20, "notifications": false }),
-            json!({ "undoSendSeconds": 20, "notifications": false }),
+            json!({ "undo_send_seconds": 20, "notifications": false, "notification_sound": false }),
+            json!({ "undoSendSeconds": 20, "notifications": false, "notificationSound": false }),
             "Changed",
         ),
         (

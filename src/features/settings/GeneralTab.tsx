@@ -67,6 +67,13 @@ export function GeneralTab() {
           checked={settings.notifications}
           onChange={(notifications) => change("The notification setting", { notifications })}
         />
+        <Switch
+          label="Notification sound"
+          hint="Play the system's sound with each notification. System settings can still silence it."
+          checked={settings.notifications && settings.notificationSound}
+          disabled={!settings.notifications}
+          onChange={(notificationSound) => change("The notification sound", { notificationSound })}
+        />
       </div>
     </>
   );

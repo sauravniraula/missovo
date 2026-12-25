@@ -817,6 +817,7 @@ struct UpdateSettings {
     undo_send_seconds: Option<u32>,
     load_remote_images: Option<bool>,
     notifications: Option<bool>,
+    notification_sound: Option<bool>,
     launch_at_login: Option<bool>,
     start_hidden: Option<bool>,
 }
@@ -839,6 +840,7 @@ async fn update_settings<R: Runtime>(caller: &Caller<R>, args: UpdateSettings) -
         undo_send_seconds: args.undo_send_seconds.unwrap_or(old.undo_send_seconds),
         load_remote_images: args.load_remote_images.unwrap_or(old.load_remote_images),
         notifications: args.notifications.unwrap_or(old.notifications),
+        notification_sound: args.notification_sound.unwrap_or(old.notification_sound),
         launch_at_login: args.launch_at_login.unwrap_or(old.launch_at_login),
         start_hidden: args.start_hidden.unwrap_or(old.start_hidden),
     };

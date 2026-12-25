@@ -144,7 +144,7 @@ test("general settings persist", async ({ page }) => {
   await dialog.getByRole("switch", { name: "Load remote images" }).click();
   await dialog.getByRole("switch", { name: "Notifications" }).click();
   await expect.poll(async () => (await calls(page, "set_app_settings")).at(-1)?.args.settings).toEqual({
-    theme: "dark", undoSendSeconds: 20, loadRemoteImages: true, notifications: false, launchAtLogin: false, startHidden: false,
+    theme: "dark", undoSendSeconds: 20, loadRemoteImages: true, notifications: false, notificationSound: true, launchAtLogin: false, startHidden: false,
   });
 
   await failNext(page, "set_app_settings", "The disk is full.");
@@ -158,6 +158,29 @@ test("general settings persist", async ({ page }) => {
   await expect(dialog.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(dialog.getByLabel("Undo send")).toHaveValue("20");
   await expect(dialog.getByRole("switch", { name: "Load remote images" })).toBeChecked();
+});
+
+test("the notification sound only counts with notifications, and is remembered without", async ({ page }) => {
+  const dialog = await openSettings(page, "General");
+  const shown = dialog.getByRole("switch", { name: "Notifications" });
+  const sound = dialog.getByRole("switch", { name: "Notification sound" });
+  const saved = async () => (await calls(page, "set_app_settings")).at(-1)?.args.settings;
+  await expect(sound).toBeChecked();
+
+  await shown.click();
+  await expect(sound).toBeDisabled();
+  await expect(sound).not.toBeChecked();
+  await expect.poll(saved).toMatchObject({ notifications: false, notificationSound: true });
+  await shown.click();
+  await expect(sound).toBeChecked();
+
+  await sound.click();
+  await expect(sound).not.toBeChecked();
+  await expect.poll(saved).toMatchObject({ notifications: true, notificationSound: false });
+  await shown.click();
+  await shown.click();
+  await expect(sound).toBeEnabled();
+  await expect(sound).not.toBeChecked();
 });
 
 test("opening at login, and starting in the background only with it", async ({ page }) => {

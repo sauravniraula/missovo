@@ -135,6 +135,8 @@ export interface AppSettings {
   undoSendSeconds: number;
   loadRemoteImages: boolean;
   notifications: boolean;
+  /** Only counts while notifications are on. */
+  notificationSound: boolean;
   /** Whether the system really opens the app at login. The user can also change it there. */
   launchAtLogin: boolean;
   /** At login, start without showing the window. */
