@@ -1,6 +1,7 @@
 //! SQLite storage. Safe to open from several processes at once (WAL).
 
 mod accounts;
+mod bulk;
 mod contacts;
 mod copies;
 mod drafts;
@@ -25,11 +26,19 @@ use crate::access::MailAccess;
 use crate::models::*;
 use crate::{Error, Result};
 
+pub use bulk::{
+    BatchApplied, BatchFailure, BatchPreview, BatchStatus, BatchUndone, BulkAction, GroupBy,
+    Include, MailSummary, SenderGroup, Skipped, ThreadLine,
+};
 pub use copies::{DraftUpload, Received, StaleCopy};
 pub use missovo::adopt_missovo;
+pub use search::check_search;
 
 /// Entry n brings the database from version n to n + 1. Never edit one that shipped.
-const MIGRATIONS: &[&str] = &[include_str!("store/schema.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("store/schema.sql"),
+    include_str!("store/bulk.sql"),
+];
 
 /// How long to wait for another process that is writing.
 const BUSY: Duration = Duration::from_secs(20);
@@ -68,6 +77,8 @@ pub struct ParsedMessage {
     pub html: Option<String>,
     pub remote_images: i64,
     pub unsubscribe: Option<String>,
+    /// The headers say that it went to a list or to many people.
+    pub bulk: bool,
     pub attachments: Vec<ParsedAttachment>,
 }
 

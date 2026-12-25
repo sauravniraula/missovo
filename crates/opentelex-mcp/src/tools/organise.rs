@@ -90,7 +90,8 @@ pub static TOOLS: &[ToolDef] = &[
             unread, stars, unstars, snoozes or unsnoozes up to 50 conversations. The change is made in Opentelex at once \
             and on the mail server when Opentelex next syncs. restore undoes \
             the last move, whether to the archive, trash, spam or a folder: every message returns to where it came \
-            from, and nothing happens if no move is on record. inbox puts it in the inbox, wherever it was before.",
+            from, and nothing happens if no move is on record. inbox puts it in the inbox, wherever it was before. To \
+            trash, archive or mark as read more than that, use preview_bulk_update, which takes filters instead of ids.",
         needs: Some(Switch::Changes),
         hints: DESTROY,
         schema: || {

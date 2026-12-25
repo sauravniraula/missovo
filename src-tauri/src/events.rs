@@ -18,6 +18,15 @@ use crate::state::AppState;
 const SETTLE: Duration = Duration::from_millis(150);
 /// Senders named in a summary before "and others".
 const NAMED_SENDERS: usize = 3;
+/// What the system calls its sound for new mail. Without a name, macOS and
+/// Windows show a notification in silence.
+const SOUND: &str = if cfg!(target_os = "macos") {
+    "NSUserNotificationDefaultSoundName"
+} else if cfg!(windows) {
+    "Mail"
+} else {
+    "message-new-email"
+};
 
 #[derive(Default)]
 struct Batch {
@@ -100,21 +109,19 @@ async fn notify<R: Runtime>(app: &AppHandle<R>, ids: Vec<i64>) {
         .state::<AppState>()
         .store(move |store| describe(store, &ids))
         .await;
-    let (title, body) = match text {
-        Ok(Some(text)) => text,
+    let (title, body, sound) = match text {
+        Ok(Some(shown)) => shown,
         Ok(None) => return,
         Err(e) => {
             tracing::warn!("could not prepare a notification: {e}");
             return;
         }
     };
-    let shown = app
-        .notification()
-        .builder()
-        .title(title)
-        .body(plain(body))
-        .show();
-    if let Err(e) = shown {
+    let mut notification = app.notification().builder().title(title).body(plain(body));
+    if sound {
+        notification = notification.sound(SOUND);
+    }
+    if let Err(e) = notification.show() {
         tracing::warn!("could not show a notification: {e}");
     }
 }
@@ -128,8 +135,10 @@ fn plain(body: String) -> String {
     }
 }
 
-fn describe(store: &Store, ids: &[i64]) -> opentelex_core::Result<Option<(String, String)>> {
-    if !settings::load(store)?.notifications {
+/// Title, body and whether to play a sound.
+fn describe(store: &Store, ids: &[i64]) -> opentelex_core::Result<Option<(String, String, bool)>> {
+    let settings = settings::load(store)?;
+    if !settings.notifications {
         return Ok(None);
     }
     // Some may be gone already, read or moved on another device.
@@ -138,7 +147,7 @@ fn describe(store: &Store, ids: &[i64]) -> opentelex_core::Result<Option<(String
         .filter_map(|id| store.message(*id).ok())
         .filter(|message| message.unread)
         .collect();
-    Ok(summary(&messages))
+    Ok(summary(&messages).map(|(title, body)| (title, body, settings.notification_sound)))
 }
 
 fn summary(messages: &[Message]) -> Option<(String, String)> {
@@ -243,5 +252,24 @@ mod tests {
         );
         assert_eq!(text(&many[..2]).1, "From Ada");
         assert!(summary(&[]).is_none());
+    }
+
+    #[test]
+    fn the_sound_follows_its_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(&dir.path().join("opentelex.db")).unwrap();
+        let (_, id) = crate::tests::fill(&store);
+        let shown = || describe(&store, &[id]).unwrap().map(|(.., sound)| sound);
+        assert_eq!(shown(), Some(true), "on unless turned off");
+        for (notifications, sound, expected) in [
+            (true, false, Some(false)),
+            (true, true, Some(true)),
+            (false, true, None),
+        ] {
+            let value =
+                serde_json::json!({ "notifications": notifications, "notificationSound": sound });
+            store.set_setting("app_settings", &value).unwrap();
+            assert_eq!(shown(), expected);
+        }
     }
 }

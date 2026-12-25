@@ -11,6 +11,7 @@ use opentelex_core::models::*;
 use serde::Deserialize;
 use serde_json::json;
 
+use super::filters::{self, Filters};
 use super::*;
 use crate::render::{self, Untrusted, date, line};
 
@@ -51,41 +52,37 @@ pub static TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "search_mail",
         title: "Search mail",
-        description: "Finds conversations, newest first, and returns one JSON object per line with thread_id, \
-            subject, people, snippet, date and state. Without a query it lists a view. The snippet is only the \
-            start of a message: use read_thread before answering questions about content. When there are more \
-            results it gives a cursor for the next page.",
+        description: "Finds conversations, newest first, says how many match in total, and returns one JSON object \
+            per line with thread_id, subject, people, snippet, date and state. Without a query it lists a view. The \
+            snippet is only the start of a message: use read_thread before answering questions about content. When there \
+            are more results it gives a cursor for the next page. With compact, each line has only thread_id, sender, \
+            subject, date and number of messages, and up to 500 fit in one call. To see who fills a mailbox use \
+            summarize_mail, and to change everything that matches use preview_bulk_update, instead of paging through it.",
         needs: None,
         hints: READ,
         schema: || {
             object(
-                json!({
-                    "query": {
-                        "type": "string",
-                        "description": "Words to look for. Can be combined with from:name-or-address, to:, subject:, \
-                            has:attachment, is:unread, is:starred, before:YYYY-MM-DD and after:YYYY-MM-DD. \
-                            Example: from:anna subject:invoice after:2026-01-31"
-                    },
-                    "view": {
-                        "type": "string",
-                        "enum": ["inbox", "starred", "snoozed", "sent", "archive", "spam", "trash", "all"],
-                        "description": "Where to look. all is everything except spam and trash. Defaults to all \
-                            with a query and to inbox without one."
-                    },
-                    "account": account_schema("Only this account. All accounts if left out."),
-                    "folder_id": { "type": "integer", "description": "Look in this folder, from list_folders, instead of a view" },
-                    "category": { "type": "string", "enum": CATEGORIES, "description": "Only conversations in this category" },
-                    "unread_only": { "type": "boolean", "default": false },
-                    "limit": { "type": "integer", "minimum": 1, "maximum": MAX_THREADS, "default": 20 },
-                    "cursor": {
-                        "type": "string",
-                        "description": "The cursor from the previous page. Keep the other arguments the same."
-                    }
-                }),
+                filters::schema(
+                    "all with a query or senders and to inbox without",
+                    json!({
+                        "compact": { "type": "boolean", "default": false, "description": "Short lines, for looking over many conversations" },
+                        "limit": {
+                            "type": "integer", "minimum": 1, "maximum": MAX_COMPACT,
+                            "description": "At most 50, or 500 with compact. Defaults to 20, or 100 with compact."
+                        },
+                        "cursor": {
+                            "type": "string",
+                            "description": "The cursor from the previous page. Keep the other arguments the same."
+                        }
+                    }),
+                ),
                 &[],
             )
         },
-        run: |call, args| Ok(search_mail(call.mail, parse(args)?)?.into()),
+        run: |call, mut args| {
+            let filters = Filters::take(&mut args)?;
+            Ok(search_mail(call.mail, filters, parse(args)?)?.into())
+        },
     },
     ToolDef {
         name: "read_thread",
@@ -242,67 +239,62 @@ fn list_folders(mail: &dyn Mailbox, args: ListFolders) -> Outcome {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SearchMail {
-    query: Option<String>,
-    view: Option<View>,
-    account: Option<AccountRef>,
-    folder_id: Option<i64>,
-    category: Option<String>,
-    unread_only: Option<bool>,
+    compact: Option<bool>,
     limit: Option<usize>,
     cursor: Option<String>,
 }
 
-fn search_mail(mail: &dyn Mailbox, args: SearchMail) -> Outcome {
-    let limit = in_range("limit", args.limit.unwrap_or(20), 1, MAX_THREADS)?;
-    let search = args.query.filter(|q| !q.trim().is_empty());
-    if let Some(category) = &args.category {
-        check_category(category)?;
-    }
-    if let Some(id) = args.folder_id
-        && !mail.folders().map_err(failed)?.iter().any(|f| f.id == id)
-    {
-        return Err(format!(
-            "There is no folder with id {id}. Use list_folders to find it."
-        ));
-    }
+fn search_mail(mail: &dyn Mailbox, filters: Filters, args: SearchMail) -> Outcome {
+    let compact = args.compact.unwrap_or(false);
+    let (usual, most) = if compact {
+        (100, MAX_COMPACT)
+    } else {
+        (20, MAX_THREADS)
+    };
+    let limit = in_range("limit", args.limit.unwrap_or(usual), 1, most)?;
+    let (query, doubt) = filters.search(mail)?;
     let query = ThreadQuery {
-        view: args.view.unwrap_or(if search.is_some() {
-            View::All
-        } else {
-            View::Inbox
-        }),
-        account_id: args
-            .account
-            .map(|a| find_account(mail, &a))
-            .transpose()?
-            .map(|a| a.id),
-        folder_id: args.folder_id,
-        category: args.category,
-        unread_only: args.unread_only.unwrap_or(false),
-        search,
         cursor: args.cursor.filter(|c| !c.is_empty()),
         limit: limit as u32,
+        ..query
     };
-    let page = mail.threads(&query).map_err(|e| match e {
+    let wrong = |e| match e {
         Error::Invalid(_) if query.cursor.is_some() => {
-            "This cursor is not valid. Use the one from the previous page, or leave it out to start again.".into()
+            "This cursor is not valid. Use the one from the previous page, or leave it out to \
+             start again."
+                .into()
         }
         e => failed(e),
-    })?;
-    if page.items.is_empty() {
-        return Ok("No conversations match.".into());
+    };
+    let (count, next, list) = if compact {
+        let (lines, next) = mail.thread_lines(&query).map_err(wrong)?;
+        (
+            lines.len(),
+            next,
+            json_lines(lines.iter().map(bulk::thread_row)),
+        )
+    } else {
+        let page = mail.threads(&query).map_err(wrong)?;
+        let list = thread_list(&page.items, &account_emails(mail)?);
+        (page.items.len(), page.next_cursor, list)
+    };
+    let doubt = doubt.map_or(String::new(), |d| {
+        format!(" Part of the query may not mean what was intended: {d}.")
+    });
+    if count == 0 {
+        return Ok(format!("No conversations match.{doubt}"));
     }
-    let more = match &page.next_cursor {
+    let total = mail.count_threads(&query).map_err(failed)?;
+    let more = match &next {
         Some(cursor) => format!(
             "There are more: repeat the call with cursor {}.",
             Value::from(line(cursor))
         ),
         None => "There are no more.".into(),
     };
-    let list = thread_list(&page.items, &account_emails(mail)?);
     Ok(format!(
-        "{}. {more}\n{list}",
-        plural(page.items.len(), "conversation")
+        "{} of {total} that match in total. {more}{doubt}\n{list}",
+        plural(count, "conversation")
     ))
 }
 

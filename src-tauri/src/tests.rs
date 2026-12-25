@@ -281,7 +281,7 @@ fn unreachable_server() -> ServerSettings {
 }
 
 /// One account with one inbox message that has an attachment.
-fn fill(store: &Store) -> (i64, i64) {
+pub(crate) fn fill(store: &Store) -> (i64, i64) {
     let account = store
         .add_account(
             "ada@example.com",
@@ -424,7 +424,7 @@ fn a_draft_waits_for_the_undo_delay_and_can_come_back() {
     let (account, _) = fill(&store);
     let settings = json!({
         "theme": "dark", "undoSendSeconds": 30, "loadRemoteImages": false, "notifications": false,
-        "launchAtLogin": false, "startHidden": true,
+        "notificationSound": false, "launchAtLogin": false, "startHidden": true,
     });
     fixture.ok("set_app_settings", json!({ "settings": settings }));
     assert_eq!(fixture.ok("app_settings", json!({})), settings);
@@ -932,13 +932,15 @@ fn what_needs_a_yes_is_not_done_without_one() {
             "update_settings",
             json!({
                 "loadRemoteImages": false, "notifications": true, "undoSendSeconds": 5,
-                "launchAtLogin": false, "startHidden": false,
+                "notificationSound": false, "launchAtLogin": false, "startHidden": false,
             }),
         ),
     ] {
         fixture.request(kind, args).unwrap();
     }
     assert_eq!(store.account(account).unwrap().display_name, "A");
+    let settings = fixture.ok("app_settings", json!({}));
+    assert_eq!(settings["notificationSound"], false);
     drop(turn);
     fixture.stop();
 }

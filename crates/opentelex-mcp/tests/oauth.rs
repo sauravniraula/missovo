@@ -125,7 +125,7 @@ async fn the_oauth_client_of_rmcp() {
         ().serve(StreamableHttpClientTransport::with_client(client, config))
             .await
             .unwrap();
-    assert_eq!(session.list_all_tools().await.unwrap().len(), 29);
+    assert_eq!(session.list_all_tools().await.unwrap().len(), 34);
     assert_eq!(opentelex.server.apps().unwrap()[0].name, "rmcp test");
 }
 

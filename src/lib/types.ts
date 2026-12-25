@@ -68,6 +68,8 @@ export type View = "inbox" | "starred" | "snoozed" | "sent" | "archive" | "spam"
 export interface ThreadQuery {
   view?: View; accountId?: number | null; folderId?: number | null;
   category?: Category | null; unreadOnly?: boolean; search?: string | null;
+  /** Addresses or whole domains the latest received message has to be from. */
+  senders?: string[];
   cursor?: string | null; limit?: number;
 }
 export interface ThreadPage { items: ThreadSummary[]; nextCursor: string | null }
@@ -133,6 +135,8 @@ export interface AppSettings {
   undoSendSeconds: number;
   loadRemoteImages: boolean;
   notifications: boolean;
+  /** Only counts while notifications are on. */
+  notificationSound: boolean;
   /** Whether the system really opens the app at login. The user can also change it there. */
   launchAtLogin: boolean;
   /** At login, start without showing the window. */

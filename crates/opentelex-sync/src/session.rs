@@ -16,13 +16,15 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
-use crate::client::{Client, Fail, Refusal, Res, Selected};
+use crate::client::{Client, Fail, Refusal, Res, Selected, sets};
 use crate::engine::Emitter;
 use crate::folders;
 use crate::ops::Copied;
-use crate::wire::Fetch;
+use crate::wire::{Body, Fetch};
 
 pub const BATCH: usize = 50;
+/// Messages whose headers are asked for at once, a few hundred bytes each.
+const HEADERS: u32 = 500;
 /// Newest messages whose flags are compared when the server has no CONDSTORE.
 const FLAG_WINDOW: usize = 500;
 
@@ -307,6 +309,8 @@ pub struct Mailbox {
     pub full_scan: Option<Instant>,
     /// UIDs still to be fetched, ascending.
     older: Option<Vec<u32>>,
+    /// How far down headers have been asked for; see `learn_bulk`.
+    headers: Option<u32>,
     backfilled: bool,
 }
 
@@ -394,6 +398,11 @@ impl Session<'_> {
                 if let Err(e) = self.backfill(i).await {
                     self.set_aside(i, e)?;
                 }
+                self.rest(false, Instant::now() + self.ctx.timing.pause)
+                    .await?;
+                continue;
+            }
+            if self.learn_bulk().await? {
                 self.rest(false, Instant::now() + self.ctx.timing.pause)
                     .await?;
                 continue;
@@ -535,6 +544,7 @@ impl Session<'_> {
                     seen: None,
                     full_scan: None,
                     older: None,
+                    headers: None,
                     backfilled: false,
                 },
             };
@@ -781,6 +791,8 @@ impl Session<'_> {
         mailbox.seen = complete.then_some(seen);
         if full_scan {
             mailbox.full_scan = Some(now + self.ctx.timing.full_scan);
+            // Mail that was moved here in the meantime may have been missed.
+            mailbox.headers = None;
         }
         Ok(())
     }
@@ -858,6 +870,62 @@ impl Session<'_> {
         }
         self.boxes[i].backfilled = state.backfill_done;
         Ok(!state.backfill_done)
+    }
+
+    /// Mail stored by an earlier version lacks what its headers say about
+    /// lists. Asks for the next batch of them, once everything else is done.
+    /// Nothing is marked, moved or downloaded again, and what is known is
+    /// saved after every batch, so this can stop and go on at any time. False
+    /// when there is nothing left to ask.
+    async fn learn_bulk(&mut self) -> Res<bool> {
+        for i in 0..self.boxes.len() {
+            let (folder_id, below) = (self.boxes[i].folder.id, self.boxes[i].headers);
+            if self.boxes[i].failed.is_some() || below == Some(0) {
+                continue;
+            }
+            let uids = self
+                .ctx
+                .db(move |s| s.unknown_bulk(folder_id, below, HEADERS))
+                .await?;
+            let Some(lowest) = uids.last().copied() else {
+                self.boxes[i].headers = Some(0);
+                continue;
+            };
+            if !self.is_open(i) {
+                match self.open(i).await {
+                    // Its messages were thrown away and are read anew.
+                    Ok((_, _, true)) => return Ok(true),
+                    Ok(_) => {}
+                    Err(e) => {
+                        self.set_aside(i, e)?;
+                        return Ok(true);
+                    }
+                }
+            }
+            let mut found = Vec::new();
+            let mut below = lowest;
+            for set in sets(&uids) {
+                let what = "(UID BODY.PEEK[HEADER.FIELDS (LIST-UNSUBSCRIBE LIST-ID PRECEDENCE)])";
+                let (part, refusal) = self.client.fetch(&set, what).await?;
+                for (uid, mut fetched) in part {
+                    if let Some((_, Body::Data(header))) = fetched.bodies.pop()
+                        && uids.contains(&uid)
+                    {
+                        found.push((uid, opentelex_mime::parse(&header).bulk));
+                    }
+                }
+                if let Some(refusal) = refusal {
+                    log::warn!("account {}: headers: {}", self.ctx.id, refusal.text);
+                    // Not worth insisting. The next full scan tries again.
+                    below = 0;
+                    break;
+                }
+            }
+            self.boxes[i].headers = Some(below);
+            self.ctx.db(move |s| s.set_bulk(folder_id, &found)).await?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     // Waiting

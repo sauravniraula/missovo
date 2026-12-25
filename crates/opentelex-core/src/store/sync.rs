@@ -302,12 +302,14 @@ impl Store {
                 )?
                 .execute([id])?;
             }
+            tx.prepare_cached("UPDATE contents SET bulk = ?2 WHERE id = ?1 AND bulk IS NULL")?
+                .execute(params![id, parsed.bulk])?;
             return Ok(id);
         }
         tx.prepare_cached(
             "INSERT INTO contents (account_id, thread_id, message_id, hash, from_name, from_email, subject, date,
-                    snippet, outgoing, has_attachments, remote_images, recipients, cc, reply_to, refs, unsubscribe)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                    snippet, outgoing, has_attachments, remote_images, recipients, cc, reply_to, refs, unsubscribe, bulk)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
         )?
         .execute(params![
             folder.account_id,
@@ -326,7 +328,8 @@ impl Store {
             to_json(&parsed.cc)?,
             to_json(&parsed.reply_to)?,
             to_json(&message.refs)?,
-            parsed.unsubscribe
+            parsed.unsubscribe,
+            parsed.bulk
         ])?;
         let id = tx.last_insert_rowid();
         tx.prepare_cached("INSERT INTO bodies (content_id, text, html) VALUES (?1, ?2, ?3)")?
@@ -372,6 +375,46 @@ impl Store {
                 names.join("\n")
             ])?;
         Ok(id)
+    }
+
+    /// UIDs in this folder below `below` of mail that was stored before its
+    /// headers were looked at for `ParsedMessage::bulk`, highest first.
+    pub fn unknown_bulk(&self, folder_id: i64, below: Option<u32>, limit: u32) -> Result<Vec<u32>> {
+        self.read(|c| {
+            // Once everything is known, which is soon, this costs nothing.
+            let any = c
+                .prepare_cached("SELECT 1 FROM contents WHERE bulk IS NULL LIMIT 1")?
+                .exists([])?;
+            if !any {
+                return Ok(Vec::new());
+            }
+            Ok(c.prepare_cached(
+                "SELECT m.uid FROM messages m CROSS JOIN contents c ON c.id = m.content_id
+                 WHERE m.srv_folder_id = ?1 AND m.uid < ?2 AND c.bulk IS NULL ORDER BY m.uid DESC LIMIT ?3",
+            )?
+            .query_map(
+                params![folder_id, below.map_or(i64::MAX, i64::from), limit],
+                |r| r.get(0),
+            )?
+            .collect::<rusqlite::Result<_>>()?)
+        })
+    }
+
+    /// What the headers of such mail say. Never changes what is known already.
+    pub fn set_bulk(&self, folder_id: i64, found: &[(u32, bool)]) -> Result<()> {
+        if found.is_empty() {
+            return Ok(());
+        }
+        self.write(|tx| {
+            let mut update = tx.prepare_cached(
+                "UPDATE contents SET bulk = ?3 WHERE bulk IS NULL
+                 AND id = (SELECT content_id FROM messages WHERE srv_folder_id = ?1 AND uid = ?2)",
+            )?;
+            for (uid, bulk) in found {
+                update.execute(params![folder_id, uid, bulk])?;
+            }
+            Ok(())
+        })
     }
 
     /// Server flags win, except where a queued op still covers the message.

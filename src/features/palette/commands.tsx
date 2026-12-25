@@ -126,7 +126,7 @@ export function buildCommands(app: AppState, thread: ThreadSummary | null): Comm
 
   const settings = (id: string, label: string, icon: LucideIcon, keywords: string, run: () => void, extra: Partial<Command> = {}) =>
     list.push({ id, label, group: "Settings", icon, keywords, run, ...extra });
-  settings("settings", "Settings", Settings, "preferences options general notifications images undo", () => app.openSettings("general"), { kbd: "\u2318," });
+  settings("settings", "Settings", Settings, "preferences options general notifications sound images undo", () => app.openSettings("general"), { kbd: "\u2318," });
   settings("settings.accounts", "Account settings", AtSign, "preferences signature password", () => app.openSettings("accounts"), { typedOnly: true });
   settings("settings.mcp", "Connected apps", Plug, "settings mcp server connect", () => app.openSettings("mcp"), { typedOnly: true });
   settings("account.add", "Add account", UserPlus, "new mailbox", () => app.setAddAccountOpen(true), { typedOnly: true });

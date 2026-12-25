@@ -8,7 +8,7 @@ import { leavesList, queryKey, undoOf, useThreads, visibleThreads, type PendingA
 import type { AppSettings, Draft, ThreadAction, ThreadQuery, ThreadSummary, UiOpen } from "./types";
 
 const DEFAULT_SETTINGS: AppSettings = {
-  theme: "system", undoSendSeconds: 10, loadRemoteImages: false, notifications: true, launchAtLogin: false, startHidden: false,
+  theme: "system", undoSendSeconds: 10, loadRemoteImages: false, notifications: true, notificationSound: true, launchAtLogin: false, startHidden: false,
 };
 const THEME_KEY = "opentelex.theme";
 

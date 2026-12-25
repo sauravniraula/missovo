@@ -456,3 +456,25 @@ fn resource_limits() {
         assert!(m.html.unwrap_or_default().len() < raw.len() * 20, "{name}");
     }
 }
+
+#[test]
+fn bulk_mail_says_so() {
+    for (header, bulk) in [
+        ("Subject: Hi", false),
+        ("List-Unsubscribe: <https://x.example/u>", true),
+        // No address to use, but a list all the same.
+        ("List-Unsubscribe: by post", true),
+        ("List-ID: The list <list.x.example>", true),
+        ("Precedence: bulk", true),
+        ("Precedence:  LIST ", true),
+        ("Precedence: junk", true),
+        ("Precedence: first-class", false),
+        ("List-Id:", false),
+        ("X-List-Id: <x>", false),
+    ] {
+        // Alone, as the sync engine asks for them, and as part of a message.
+        assert_eq!(mail(&format!("{header}\n\n")).bulk, bulk, "{header}");
+        let whole = format!("From: a@b.example\n{header}\nSubject: x\n\nList-Id: <in.the.text>\n");
+        assert_eq!(mail(&whole).bulk, bulk, "{header}");
+    }
+}

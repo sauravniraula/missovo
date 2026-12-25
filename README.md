@@ -148,8 +148,8 @@ sign-in only, so close the tunnel when you do not need it.
 Every connected app can **read and search all your mail**. Three switches per app add to that.
 All are off until you turn them on, and you can change them or disconnect the app at any time:
 
-- **Allow changes**: move, star, snooze, label and summarise mail, write and delete drafts,
-  save attachments to Downloads.
+- **Allow changes**: move, star, snooze, label and summarise mail, also thousands of conversations
+  at once, write and delete drafts, save attachments to Downloads.
 - **Allow sending**: send drafts. They wait in the outbox for at least 30 seconds, where you
   can take them back.
 - **Manage accounts and settings**: start adding an account, sign in again, change settings.
@@ -160,6 +160,11 @@ message with attachments, removing an account, changing a signature, turning on 
 turning off notifications and changing what happens at login. Cancel is the default, no answer counts as no, and after a no
 Opentelex does not ask the same thing again for five minutes. An app can never change its own
 switches.
+
+**To clean up a full mailbox**, ask the app to summarise it by sender, then to show you a preview of
+what it would trash, archive or mark as read. Starred mail, mail with attachments and
+conversations you have written in are skipped unless you say otherwise. A whole clean-up can be
+undone for 30 days, and no app can delete mail for good. [How it works](docs/MCP.md#cleaning-up-a-large-mailbox).
 
 Mail can contain text written to trick an AI. Opentelex marks mail as untrusted for the connected
 app, but no marking is certain to work. Leave sending off unless you need it.
