@@ -56,8 +56,6 @@ export interface AppState {
   addAccountPrefill: { email: string; displayName: string } | null;
   /** Set by a ui:open event; the Accounts tab opens the password form for it. */
   passwordFor: number | null;
-  /** Set by a ui:open event; opens the client id form for this provider. */
-  oauthClientFor: "gmail" | "outlook" | null;
   composers: Composer[];
 
   go(screen: Screen): void;
@@ -79,7 +77,7 @@ export interface AppState {
   setPaletteOpen(open: boolean): void;
   openSettings(tab: SettingsTab | null): void;
   setAddAccountOpen(open: boolean): void;
-  /** Clears addAccountPrefill, passwordFor and oauthClientFor. */
+  /** Clears addAccountPrefill and passwordFor. */
   clearUiRequest(): void;
   saveAppSettings(settings: AppSettings): Promise<void>;
   refreshAccounts(): Promise<void>;

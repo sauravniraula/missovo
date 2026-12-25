@@ -13,7 +13,7 @@ mod tests;
 
 use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use missovo_core::models::{Account, AuthKind, ServerSettings};
@@ -29,15 +29,30 @@ use oauth::{App, Endpoints, Provider, Tokens};
 pub use detect::detect;
 pub use keychain::Keychain;
 
-const CLIENTS: &str = "oauth_clients";
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OauthClient {
-    pub provider: String,
-    pub client_id: String,
-    pub has_secret: bool,
+/// Written by build.rs.
+mod registered {
+    include!(concat!(env!("OUT_DIR"), "/registered.rs"));
 }
+
+/// Missovo as registered with each provider. Google does not treat the secret of
+/// a desktop app as one: https://developers.google.com/identity/protocols/oauth2#installed
+fn registered_apps() -> Vec<(Provider, App)> {
+    let app = |id: Option<&str>, secret: Option<&str>| {
+        id.map(|id| App {
+            id: id.into(),
+            secret: secret.map(Into::into),
+        })
+    };
+    let google = app(registered::GOOGLE_ID, registered::GOOGLE_SECRET);
+    let microsoft = app(registered::MICROSOFT_ID, None);
+    [(Provider::Google, google), (Provider::Microsoft, microsoft)]
+        .into_iter()
+        .filter_map(|(provider, app)| Some((provider, app?)))
+        .collect()
+}
+
+/// Version 0.1.0 asked users for a registration of their own and kept it here.
+const OWN_CLIENTS: &str = "oauth_clients";
 
 /// Tokens from a finished sign-in, not yet tied to an account. No `Debug`.
 pub struct SignIn {
@@ -59,8 +74,8 @@ pub struct Auth {
 
 struct Shared {
     slots: Slots,
-    /// Held while the client settings are rewritten.
-    clients: Mutex<()>,
+    /// What this build can sign in with.
+    apps: Vec<(Provider, App)>,
     http: OnceLock<reqwest::Client>,
     browser_timeout: Duration,
     /// Tests point this at a local server. Everything else is https only.
@@ -68,9 +83,9 @@ struct Shared {
 }
 
 /// One entry per provider in the settings.
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct SavedClient {
+struct OwnClient {
     client_id: String,
 }
 
@@ -92,24 +107,26 @@ fn grant_key(account_id: i64) -> String {
     format!("account:{account_id}:oauth")
 }
 
-fn secret_key(provider: Provider) -> String {
+fn own_secret_key(provider: Provider) -> String {
     format!("oauth:{}:client-secret", provider.id())
 }
 
 impl Auth {
     pub fn new(settings: Arc<dyn MailAccess>, secrets: Arc<dyn Secrets>) -> Self {
-        Self::with(settings, secrets, None, Duration::from_secs(5 * 60))
+        let browser_timeout = Duration::from_secs(5 * 60);
+        Self::with(settings, secrets, registered_apps(), None, browser_timeout)
     }
 
     fn with(
         settings: Arc<dyn MailAccess>,
         secrets: Arc<dyn Secrets>,
+        apps: Vec<(Provider, App)>,
         endpoints: Option<Endpoints>,
         browser_timeout: Duration,
     ) -> Self {
         let shared = Shared {
             slots: Slots::default(),
-            clients: Mutex::default(),
+            apps,
             http: OnceLock::new(),
             browser_timeout,
             endpoints,
@@ -121,76 +138,35 @@ impl Auth {
         }
     }
 
-    /// Only providers that have been set up. Can block on the keychain.
-    pub fn oauth_clients(&self) -> Result<Vec<OauthClient>> {
-        let saved = self.saved_clients()?;
-        let mut clients = Vec::new();
-        for provider in Provider::ALL {
-            if let Some(client) = saved.get(provider.id()) {
-                clients.push(OauthClient {
-                    provider: provider.id().into(),
-                    client_id: client.client_id.clone(),
-                    has_secret: self.secrets.get(&secret_key(provider))?.is_some(),
-                });
-            }
-        }
-        Ok(clients)
+    /// The providers this build can sign in with, named as in
+    /// `ServerSettings::provider`.
+    pub fn oauth_providers(&self) -> Vec<&'static str> {
+        self.shared.apps.iter().map(|(p, _)| p.id()).collect()
     }
 
-    /// A secret of None keeps the stored one while the client ID stays the
-    /// same, and "" removes it. An empty client ID removes the client.
-    pub fn set_oauth_client(
-        &self,
-        provider: &str,
-        client_id: &str,
-        client_secret: Option<&str>,
-    ) -> Result<()> {
-        let provider = Provider::parse(provider)?;
-        let client_id = client_id.trim();
-        if client_id.len() > 512
-            || client_id.contains(|c: char| c.is_whitespace() || c.is_control())
-        {
-            return Err(Error::Invalid("That client ID does not look right.".into()));
-        }
-        let _guard = accounts::lock(&self.shared.clients);
-        let mut saved = self.saved_clients()?;
-        let same = saved
-            .get(provider.id())
-            .is_some_and(|old| old.client_id == client_id);
-        let key = secret_key(provider);
-        match client_secret.map(str::trim) {
-            Some(secret) if !secret.is_empty() && !client_id.is_empty() => {
-                self.secrets.set(&key, secret)?
-            }
-            None if same => {}
-            _ => self.secrets.delete(&key)?,
-        }
-        if client_id.is_empty() {
-            saved.remove(provider.id());
-        } else {
-            let client_id = client_id.to_owned();
-            saved.insert(provider.id().into(), SavedClient { client_id });
-        }
-        self.settings
-            .set_setting(CLIENTS, &serde_json::to_value(saved)?)
+    fn app(&self, provider: Provider) -> Option<App> {
+        let mut apps = self.shared.apps.iter();
+        apps.find(|(p, _)| *p == provider)
+            .map(|(_, app)| app.clone())
     }
 
-    fn saved_clients(&self) -> Result<BTreeMap<String, SavedClient>> {
-        match self.settings.setting(CLIENTS)? {
-            Some(value) => Ok(serde_json::from_value(value)?),
-            None => Ok(BTreeMap::new()),
+    /// The app a saved sign-in was issued to: this one, or the user's own from
+    /// version 0.1.0, so that those accounts stay signed in.
+    fn app_with_id(&self, provider: Provider, id: &str) -> Result<Option<App>> {
+        if let Some(app) = self.app(provider).filter(|app| app.id == id) {
+            return Ok(Some(app));
         }
-    }
-
-    /// None until the user has entered a client ID.
-    fn app(&self, provider: Provider) -> Result<Option<App>> {
-        let Some(client) = self.saved_clients()?.remove(provider.id()) else {
+        let Some(value) = self.settings.setting(OWN_CLIENTS)? else {
             return Ok(None);
         };
-        Ok(Some(App {
-            id: client.client_id,
-            secret: self.secrets.get(&secret_key(provider))?,
-        }))
+        let mut own: BTreeMap<String, OwnClient> = serde_json::from_value(value)?;
+        match own.remove(provider.id()) {
+            Some(client) if client.client_id == id => Ok(Some(App {
+                id: client.client_id,
+                secret: self.secrets.get(&own_secret_key(provider))?,
+            })),
+            _ => Ok(None),
+        }
     }
 
     /// Loopback redirect with PKCE. `open` launches the browser. The result may
@@ -204,10 +180,9 @@ impl Auth {
     ) -> Result<SignIn> {
         let provider = Provider::parse(provider)?;
         let email = email.trim();
-        let app = self.blocking(move |auth| auth.app(provider)).await?;
-        let app = app.ok_or_else(|| {
+        let app = self.app(provider).ok_or_else(|| {
             Error::Invalid(format!(
-                "Add a {} client ID in Settings before signing in.",
+                "This copy of Missovo was built without {} sign-in.",
                 provider.name()
             ))
         })?;
@@ -381,20 +356,17 @@ impl Auth {
                 provider.name()
             ))
         };
-        let (app, stored) = self
-            .blocking(move |auth| {
-                Ok((
-                    auth.app(provider)?,
-                    auth.secrets.get(&grant_key(account_id))?,
-                ))
-            })
+        let stored = self
+            .blocking(move |auth| auth.secrets.get(&grant_key(account_id)))
             .await?;
         let grant: Grant = stored
             .and_then(|json| serde_json::from_str(&json).ok())
             .ok_or_else(|| again("the saved sign-in is missing."))?;
-        let app = app
-            .filter(|app| app.id == grant.client_id)
-            .ok_or_else(|| again("the client ID in Settings has changed."))?;
+        let issued_to = grant.client_id.clone();
+        let app = self
+            .blocking(move |auth| auth.app_with_id(provider, &issued_to))
+            .await?
+            .ok_or_else(|| again("the saved sign-in belongs to another copy of Missovo."))?;
         let current = slot
             .state()
             .unsaved

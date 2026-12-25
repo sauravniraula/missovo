@@ -128,6 +128,7 @@ fn start(app: &mut App, database: &Path) -> Result<(), Box<dyn std::error::Error
     state.sweep_staged(Duration::ZERO, Duration::from_secs(60));
     app.manage(state);
     window::create(app, settings.theme, stay_hidden)?;
+    quit::install(app.handle());
     #[cfg(target_os = "macos")]
     if stay_hidden {
         // Launching took the focus; this gives it back.

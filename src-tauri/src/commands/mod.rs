@@ -20,7 +20,7 @@ macro_rules! commands {
 }
 
 commands! {
-    accounts::{list_accounts, detect_settings, add_account, add_account_oauth, update_account, set_account_password, remove_account, sync_now, oauth_clients, set_oauth_client},
+    accounts::{list_accounts, detect_settings, add_account, add_account_oauth, update_account, set_account_password, remove_account, sync_now, oauth_providers},
     mail::{list_folders, list_threads, get_thread, thread_action, search_contacts, inline_images, open_attachment, save_attachment, stage_attachment},
     drafts::{list_drafts, save_draft, delete_draft, send_draft, cancel_send, list_outbox},
     mcp::{mcp_server, set_mcp_server, mcp_apps, update_mcp_app, disconnect_mcp_app, mcp_requests, answer_mcp_request},

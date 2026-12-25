@@ -211,7 +211,21 @@ async fn read_request(stream: &mut TcpStream) -> Option<String> {
     }
 }
 
+fn app(id: &str, secret: Option<&str>) -> App {
+    App {
+        id: id.into(),
+        secret: secret.map(Into::into),
+    }
+}
+
 impl Rig {
+    /// The same user data opened by a build with other registrations.
+    fn other_build(&self, apps: Vec<(Provider, App)>) -> Auth {
+        let endpoints = self.auth.shared.endpoints.clone();
+        let (settings, vault) = (self.settings.clone(), self.vault.clone());
+        Auth::with(settings, vault, apps, endpoints, Duration::from_secs(20))
+    }
+
     async fn new() -> Rig {
         Rig::with_timeout(Duration::from_secs(20)).await
     }
@@ -258,11 +272,14 @@ impl Rig {
             token: format!("{base}/token"),
         };
         let (settings, vault) = (Arc::new(Settings::default()), Arc::new(Vault::default()));
-        let auth = Auth::with(settings.clone(), vault.clone(), Some(endpoints), browser);
-        for provider in ["gmail", "outlook"] {
-            auth.set_oauth_client(provider, CLIENT, Some(CLIENT_SECRET))
-                .unwrap();
-        }
+        let apps = Provider::ALL.map(|p| (p, app(CLIENT, Some(CLIENT_SECRET))));
+        let auth = Auth::with(
+            settings.clone(),
+            vault.clone(),
+            apps.into(),
+            Some(endpoints),
+            browser,
+        );
         Rig {
             auth,
             settings,
@@ -398,7 +415,7 @@ async fn google_sign_in() {
     assert_eq!(rig.stored().unwrap()["refreshToken"], "SECRET-refresh-0");
     assert_eq!(rig.vault.get("account:1:password").unwrap(), None);
     let settings = format!("{:?}", rig.settings.0.lock().unwrap());
-    assert!(settings.contains(CLIENT) && !settings.contains("SECRET"));
+    assert!(!settings.contains("SECRET"));
 }
 
 #[tokio::test]
@@ -528,10 +545,9 @@ async fn sign_in_reports_a_missing_client_and_a_broken_browser() {
     let fail = |_: &str| Err(Error::Invalid("no browser".into()));
     let e = rig.auth.sign_in("gmail", "", fail).await.err().unwrap();
     assert_eq!(e.to_string(), "no browser");
-    rig.auth.set_oauth_client("gmail", "", None).unwrap();
+    let without = rig.other_build(Vec::new());
     for provider in ["gmail", "yahoo"] {
-        let outcome = rig
-            .auth
+        let outcome = without
             .sign_in(provider, "", |_| panic!("no browser wanted"))
             .await;
         assert!(matches!(outcome.err().unwrap(), Error::Invalid(_)));
@@ -639,6 +655,22 @@ async fn trouble_at_the_server_never_signs_out() {
     assert_eq!(rig.token(&gmail).await.unwrap(), "SECRET-access-2");
 }
 
+/// Google's answer once the client a sign-in was issued to is gone.
+#[tokio::test]
+async fn a_deleted_client_asks_for_a_new_sign_in() {
+    let rig = Rig::new().await;
+    let gmail = rig.restarted().await;
+    for code in ["deleted_client", "disabled_client"] {
+        let body = format!("{{\"error\":\"{code}\"}}");
+        rig.desk(|d| d.mood = Mood::Reply(401, body));
+        let e = rig.token(&gmail).await.unwrap_err();
+        assert!(
+            is_auth(&e) && e.to_string().contains("sign in again"),
+            "{e:?}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn an_unreachable_server_is_a_network_error() {
     let mut rig = Rig::new().await;
@@ -656,6 +688,7 @@ async fn an_unreachable_server_is_a_network_error() {
     rig.auth = Auth::with(
         rig.settings.clone(),
         rig.vault.clone(),
+        vec![(Provider::Google, app(CLIENT, Some(CLIENT_SECRET)))],
         Some(endpoints),
         Duration::ZERO,
     );
@@ -782,12 +815,31 @@ async fn a_refresh_cannot_undo_forget_or_a_new_sign_in() {
 }
 
 #[tokio::test]
-async fn a_different_client_id_needs_a_new_sign_in() {
+async fn a_sign_in_of_another_build_has_to_be_repeated() {
     let rig = Rig::new().await;
     let gmail = rig.restarted().await;
-    rig.auth.set_oauth_client("gmail", "another", None).unwrap();
-    assert!(is_auth(&rig.token(&gmail).await.unwrap_err()));
+    for apps in [vec![], vec![(Provider::Google, app("another", None))]] {
+        let auth = rig.other_build(apps);
+        assert!(is_auth(&auth.credential(&gmail).await.err().unwrap()));
+    }
     assert_eq!(rig.requests(), 0);
+}
+
+/// Accounts from version 0.1.0 were signed in with the user's own registration.
+#[tokio::test]
+async fn accounts_signed_in_with_an_own_client_keep_working() {
+    let rig = Rig::new().await;
+    let gmail = rig.restarted().await;
+    let own = json!({ "gmail": { "clientId": CLIENT } });
+    rig.settings.set_setting("oauth_clients", &own).unwrap();
+    rig.vault
+        .set("oauth:gmail:client-secret", CLIENT_SECRET)
+        .unwrap();
+    let auth = rig.other_build(vec![(Provider::Google, app("built-in", Some("s")))]);
+    assert!(auth.credential(&gmail).await.is_ok());
+    let form = rig.desk(|d| d.requests.last().unwrap().clone());
+    assert_eq!(form["client_id"], CLIENT);
+    assert_eq!(form["client_secret"], CLIENT_SECRET);
 }
 
 #[tokio::test]
@@ -805,30 +857,12 @@ async fn passwords() {
 }
 
 #[tokio::test]
-async fn client_settings() {
+async fn only_registered_providers_are_offered() {
     let rig = Rig::new().await;
-    let auth = &rig.auth;
-    let gmail = || {
-        let clients = auth.oauth_clients().unwrap();
-        clients
-            .into_iter()
-            .find(|c| c.provider == "gmail")
-            .map(|c| (c.client_id, c.has_secret))
-    };
-    assert_eq!(auth.oauth_clients().unwrap().len(), 2);
-    auth.set_oauth_client("gmail", CLIENT, None).unwrap();
-    assert_eq!(gmail(), Some((CLIENT.into(), true)));
-    // A secret belongs to one client.
-    auth.set_oauth_client("gmail", "other", None).unwrap();
-    assert_eq!(gmail(), Some(("other".into(), false)));
-    auth.set_oauth_client("gmail", "other", Some("s")).unwrap();
-    auth.set_oauth_client("gmail", "other", Some("")).unwrap();
-    assert_eq!(gmail(), Some(("other".into(), false)));
-    auth.set_oauth_client("gmail", "", Some("s")).unwrap();
-    assert_eq!(gmail(), None);
-    assert_eq!(rig.vault.get("oauth:gmail:client-secret").unwrap(), None);
-    assert!(auth.set_oauth_client("yahoo", "x", None).is_err());
-    assert!(auth.set_oauth_client("gmail", "a b", None).is_err());
+    assert_eq!(rig.auth.oauth_providers(), ["gmail", "outlook"]);
+    let google = rig.other_build(vec![(Provider::Google, app(CLIENT, None))]);
+    assert_eq!(google.oauth_providers(), ["gmail"]);
+    assert!(rig.other_build(Vec::new()).oauth_providers().is_empty());
 }
 
 #[tokio::test]

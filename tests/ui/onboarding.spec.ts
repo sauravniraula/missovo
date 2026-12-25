@@ -136,58 +136,75 @@ test("failed detection leads to manual settings", async ({ page }) => {
   expect(args.input.server.imap).toEqual({ host: "127.0.0.1", port: 1143, security: "none" });
 });
 
-test("Gmail without a client id offers the app password first", async ({ page }) => {
+test("Gmail signs in through the browser, with nothing to register", async ({ page }) => {
   await openFirst(page);
   await enterAddress(page, "ada@gmail.com");
-  await expect(page.getByLabel("App password")).toBeVisible();
-
-  await page.getByRole("button", { name: "Sign in with Google" }).click();
-  await expect(page.getByText("Google only opens its sign-in page for registered apps")).toBeVisible();
-  await page.getByRole("button", { name: "Open Google Cloud console" }).click();
-  expect(await page.evaluate(() => window.__missovoDemo.opened)).toEqual(["https://console.cloud.google.com/apis/credentials"]);
-
-  await page.getByLabel("Client ID").fill("abc.apps.googleusercontent.com");
-  await page.getByLabel("Client secret").fill("client-secret-1");
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeFocused();
+  await expect(page.getByText(/client (id|secret)/i)).toHaveCount(0);
   await delay(page, "add_account_oauth", 700);
-  await page.getByRole("button", { name: "Save and open browser" }).click();
+  await page.getByRole("button", { name: "Sign in with Google" }).click();
   await expect(page.getByRole("heading", { name: "Finish signing in in your browser" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "ada@gmail.com was added" })).toBeVisible();
+  expect((await calls(page, "add_account_oauth"))[0].args).toMatchObject({ provider: "gmail", email: "ada@gmail.com" });
+});
 
-  expect((await calls(page, "set_oauth_client"))[0].args).toEqual({
-    provider: "gmail", clientId: "abc.apps.googleusercontent.com", clientSecret: "client-secret-1",
-  });
-  expect(await page.content()).not.toContain("client-secret-1");
+test("Google sign-in starts from the first step, without an address", async ({ page }) => {
+  await openFirst(page);
+  const google = page.getByRole("button", { name: "Sign in with Google" });
+  await failNext(page, "add_account_oauth", "The sign-in was cancelled in the browser.");
+  await google.click();
+  await expect(page.getByRole("alert")).toContainText("The sign-in was cancelled in the browser.");
+  await google.click();
+  await expect(page.getByRole("heading", { name: "ada.berg@gmail.com was added" })).toBeVisible();
+  expect((await calls(page, "add_account_oauth")).map((c) => c.args.email)).toEqual(["", ""]);
+});
+
+test("waiting for Google without an address leads back to the first step", async ({ page }) => {
+  const dialog = await openDialog(page);
+  await delay(page, "add_account_oauth", 1200);
+  await dialog.getByRole("button", { name: "Sign in with Google" }).click();
+  await expect(dialog.getByText("Sign in on Google's page, then come back here.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Stop waiting" }).click();
+  await expect(dialog.getByLabel("Email address")).toBeFocused();
+  // Finishing in the browser anyway still adds the account.
+  await expect(page.getByText("ada.berg@gmail.com was added")).toBeVisible();
+});
+
+test("Outlook and iCloud are not offered, and their addresses are turned down", async ({ page }) => {
+  await openFirst(page);
+  await expect(page.getByRole("button", { name: "Gmail", exact: true })).toBeVisible();
+  for (const [name, address] of [["Outlook", "ada@outlook.com"], ["iCloud", "ada@icloud.com"]]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+    await enterAddress(page, address);
+    await expect(page.getByText(`${name} accounts are not supported yet.`)).toBeVisible();
+    await expect(page.getByLabel("Email address")).toHaveValue(address);
+  }
+});
+
+test("a build without Google sign-in offers the app password", async ({ page }) => {
+  await page.goto("/?demo=empty,no-oauth");
+  await enterAddress(page, "ada@gmail.com");
+  await expect(page.getByLabel("App password")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toHaveCount(0);
 });
 
 test("the browser wait can be left, and failures can be retried", async ({ page }) => {
   const dialog = await openDialog(page);
   await enterAddress(page, "second@gmail.com");
   await failNext(page, "add_account_oauth", "The sign-in was cancelled in the browser.");
-  await dialog.getByRole("button", { name: "Open browser" }).click();
+  await dialog.getByRole("button", { name: "Sign in with Google" }).click();
   await expect(dialog.getByRole("alert")).toContainText("The sign-in was cancelled in the browser.");
 
   await delay(page, "add_account_oauth", 1200);
   await dialog.getByRole("button", { name: "Try again" }).click();
   await dialog.getByRole("button", { name: "Stop waiting" }).click();
-  await expect(dialog.getByRole("button", { name: "Open browser" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Sign in with Google" })).toBeFocused();
   await dialog.getByRole("button", { name: "Use an app password" }).click();
   await expect(dialog.getByLabel("App password")).toBeVisible();
 
   // Finishing in the browser anyway still adds the account, and says so.
   await expect(page.getByText("second@gmail.com was added")).toBeVisible();
   await expect(dialog.getByLabel("App password")).toBeVisible();
-});
-
-test("Outlook asks for a client id straight away", async ({ page }) => {
-  const dialog = await openDialog(page);
-  await enterAddress(page, "ada@outlook.com");
-  await expect(dialog.getByText("Microsoft only opens its sign-in page for registered apps")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Use an app password" })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Save and open browser" }).click();
-  await expect(dialog.getByText("Enter the client ID.")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
 
 test("a connected app fills in the form, the user confirms", async ({ page }) => {
@@ -226,14 +243,6 @@ test("a request does not wipe what is being typed", async ({ page }) => {
 
   await enterAddress(page, "ada@example.org");
   await page.getByLabel("Password").fill("half-typed");
-  await request(page, { what: "oauthClient", provider: "gmail" });
-  await expect(page.getByText("A connected app asked you to register Google sign-in.")).toBeVisible();
-  await expect(page.getByLabel("Password")).toHaveValue("half-typed");
-  await page.getByRole("button", { name: "Open form" }).click();
-  await expect(page.getByRole("dialog", { name: "Google client ID" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Password")).toHaveValue("half-typed");
-
   // The offer is still there after the first account is in.
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "ada@example.org was added" })).toBeVisible();
@@ -244,10 +253,10 @@ test("a request does not wipe what is being typed", async ({ page }) => {
 test("a provider tile fills in the domain", async ({ page }) => {
   await openFirst(page);
   const tile = (name: string) => page.getByRole("button", { name, exact: true });
-  await tile("iCloud").click();
+  await tile("Yahoo").click();
   await page.keyboard.type("ada");
-  await expect(page.getByLabel("Email address")).toHaveValue("ada@icloud.com");
-  await expect(tile("iCloud")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Email address")).toHaveValue("ada@yahoo.com");
+  await expect(tile("Yahoo")).toHaveAttribute("aria-pressed", "true");
   await tile("Fastmail").click();
   await expect(page.getByLabel("Email address")).toHaveValue("ada@fastmail.com");
   await tile("Other").click();

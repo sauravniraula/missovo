@@ -8,3 +8,4 @@ src-tauri/gen/schemas/
 test-results/
 tsconfig.tsbuildinfo
 .wrangler/
+config/oauth.env

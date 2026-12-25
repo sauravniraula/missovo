@@ -6,22 +6,21 @@ import { Button, Field, Spinner } from "../../components";
 import { call, errorText } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import type { AppState } from "../../lib/app-types";
-import type { Account, OauthClient, ServerSettings } from "../../lib/types";
+import type { Account, OauthProvider, ServerSettings } from "../../lib/types";
 import { Asked, AskedLater } from "./Asked";
-import { OauthClientDialog } from "./OauthClientDialog";
-import { OauthClientForm, PROVIDER, type OauthProvider } from "./OauthClientForm";
 import { Mark } from "./Mark";
 import { PasswordForm } from "./PasswordForm";
 import { ProviderMark, ProviderTiles } from "./Providers";
 import { domainOf, explain, fromForm, guessServer, looksLikeEmail, toForm, type ServerError, type ServerForm } from "./server";
 import "./onboarding.css";
 
-type Step = "address" | "password" | "client" | "browser" | "waiting" | "done";
+type Step = "address" | "password" | "browser" | "waiting" | "done";
 
 interface Found {
   email: string;
   server: ServerSettings;
-  clients: OauthClient[];
+  /** Set if this build can sign in through the browser. */
+  browser: OauthProvider | null;
   manual: boolean;
 }
 
@@ -31,13 +30,20 @@ type Prefill = NonNullable<AppState["addAccountPrefill"]>;
  *  the closing step moves into the dialog that opens there. */
 let handover: { added: Account; offer: Prefill | null } | null = null;
 
+const COMPANY: Record<OauthProvider, string> = { gmail: "Google", outlook: "Microsoft" };
+/** Recognised, so that nobody is asked for a password that cannot work here. */
+const UNSUPPORTED: Record<string, string> = { outlook: "Outlook", icloud: "iCloud" };
+
 const oauthProvider = (server: ServerSettings): OauthProvider | null =>
   server.auth.includes("oauth") && (server.provider === "gmail" || server.provider === "outlook") ? server.provider : null;
+
+/** The provider's preferred way in comes first. */
+const firstStep = ({ server, browser }: Found): Step =>
+  browser && (server.auth[0] === "oauth" || !server.auth.includes("password")) ? "browser" : "password";
 
 /** Contents only: the shell supplies the window or the dialog. */
 export function AddAccount({ first, onDone }: { first: boolean; onDone: () => void }) {
   const prefill = useApp((s) => s.addAccountPrefill);
-  const clientFor = useApp((s) => s.oauthClientFor);
   const [added, setAdded] = useState<Account | null>(handover?.added ?? null);
   const [step, setStep] = useState<Step>(added ? "done" : "address");
   const [usualName] = useState(() => useApp.getState().accounts[0]?.displayName ?? "");
@@ -48,15 +54,18 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
   const [asked, setAsked] = useState((!added && prefill?.email) || null);
   /** A request that came while the user was busy here. */
   const [offer, setOffer] = useState<Prefill | null>(handover?.offer ?? null);
-  const [clientDialog, setClientDialog] = useState<OauthProvider | null>(null);
-  const [clientOffer, setClientOffer] = useState<OauthProvider | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [form, setForm] = useState<ServerForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Google can say who signs in, so its button needs no address. */
+  const [google, setGoogle] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  /** The sign-in open in the browser. No address: started from the first step. */
+  const [signingIn, setSigningIn] = useState<{ provider: OauthProvider; email: string } | null>(null);
   const [serverError, setServerError] = useState<ServerError | null>(null);
 
-  const provider = found && oauthProvider(found.server);
+  const provider = found?.browser;
 
   const root = useRef<HTMLDivElement>(null);
   const addressField = useRef<HTMLInputElement>(null);
@@ -66,6 +75,8 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
 
   useEffect(() => {
     mounted.current = true;
+    // Without an answer the address still leads to every way in.
+    call("oauth_providers", {}).then((ready) => mounted.current && setGoogle(ready.includes("gmail")), () => {});
     handover = null;
     return () => {
       mounted.current = false;
@@ -76,6 +87,7 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
 
   const go = (next: Step) => {
     setError(null);
+    setGoogleError(null);
     setServerError(null);
     setBusy(false);
     setStep(next);
@@ -98,22 +110,10 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
     if (untouched) fillIn(prefill);
     else setOffer(prefill);
   }, [prefill]);
-  // With accounts, the Accounts tab takes these. Settings do not exist before the first one.
-  useEffect(() => {
-    if (!first || !clientFor || (step === "client" && provider === clientFor)) return;
-    if (untouched) setClientDialog(clientFor);
-    else setClientOffer(clientFor);
-  }, [clientFor]);
-
   const use = (next: Found) => {
-    const provider = oauthProvider(next.server);
     setFound(next);
     setForm(toForm(next.server));
-    if (!provider) return go("password");
-    // Without a registered client, an app password is the shorter way in.
-    const ready = next.clients.some((c) => c.provider === provider);
-    if (ready && next.server.auth[0] === "oauth") go("browser");
-    else go(next.server.auth.includes("password") ? "password" : ready ? "browser" : "client");
+    go(firstStep(next));
   };
 
   const findSettings = async (event: FormEvent) => {
@@ -124,14 +124,21 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
     const taken = useApp.getState().accounts.find((a) => a.email.toLowerCase() === address.toLowerCase());
     if (taken) return setError(`${taken.email} is already set up. You can change it in Settings, Accounts.`);
     // Coming back to the same address keeps the edited settings.
-    if (found?.email === address) return go(oauthProvider(found.server) && !found.server.auth.includes("password") ? "browser" : "password");
+    if (found?.email === address) return go(firstStep(found));
     const mine = ++attempt.current;
     setBusy(true);
     setError(null);
     try {
       const server = await call("detect_settings", { email: address });
-      const clients = oauthProvider(server) ? await call("oauth_clients", {}) : [];
-      if (mine === attempt.current) use({ email: address, server, clients, manual: false });
+      const unsupported = UNSUPPORTED[server.provider];
+      const wanted = unsupported ? null : oauthProvider(server);
+      const browser = wanted && (await call("oauth_providers", {})).includes(wanted) ? wanted : null;
+      if (mine !== attempt.current) return;
+      if (unsupported) {
+        setBusy(false);
+        return setError(`${unsupported} accounts are not supported yet.`);
+      }
+      use({ email: address, server, browser, manual: false });
     } catch (reason) {
       if (mine !== attempt.current) return;
       setBusy(false);
@@ -143,7 +150,7 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
     const address = email.trim();
     if (!looksLikeEmail(address)) return setError("Enter a full email address, such as name@example.com.");
     attempt.current++;
-    use({ email: address, server: guessServer(address), clients: [], manual: true });
+    use({ email: address, server: guessServer(address), browser: null, manual: true });
   };
 
   const finish = (account: Account, mine: number) => {
@@ -184,20 +191,19 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
 
   const signInWithBrowser = async (provider: OauthProvider, address: string) => {
     const mine = ++attempt.current;
+    setSigningIn({ provider, email: address });
     go("waiting");
     try {
       finish(await call("add_account_oauth", { provider, email: address, displayName: name.trim() }), mine);
     } catch (reason) {
       // Once the user has moved on, an unfinished sign-in is not news.
       if (!mounted.current || mine !== attempt.current) return;
-      go("browser");
-      setError(errorText(reason));
+      go(address ? "browser" : "address");
+      (address ? setError : setGoogleError)(errorText(reason));
     }
   };
 
   const hasPassword = !!found?.server.auth.includes("password");
-  const client = found?.clients.find((c) => c.provider === provider);
-  const browserStep: Step = client ? "browser" : "client";
   const pickProvider = (domain: string) => {
     const local = email.trim().split("@")[0];
     // Rendered at once, so the cursor can go where the name belongs before the next key.
@@ -208,8 +214,6 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
     addressField.current!.focus();
     addressField.current!.setSelectionRange(local.length, local.length);
   };
-  const saveClient = (client: OauthClient) =>
-    setFound((now) => now && { ...now, clients: [...now.clients.filter((c) => c.provider !== client.provider), client] });
   const back = <Button variant="quiet" className="onboarding-back" disabled={busy} onClick={() => go("address")}>Back</Button>;
   // With a password route, the password form shows this instead.
   const note = found && !hasPassword && (found.server.hint || found.server.helpUrl) && (
@@ -237,22 +241,26 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
           {`A connected app asked to add ${offer.email}.`}
         </AskedLater>
       )}
-      {clientOffer && (
-        <AskedLater
-          action="Open form"
-          onAccept={() => { setClientDialog(clientOffer); setClientOffer(null); }}
-          onDismiss={() => { setClientOffer(null); useApp.getState().clearUiRequest(); }}
-        >
-          {`A connected app asked you to register ${PROVIDER[clientOffer].name} sign-in.`}
-        </AskedLater>
-      )}
-      {clientDialog && (
-        <OauthClientDialog provider={clientDialog} onSaved={saveClient} onClose={() => { setClientDialog(null); useApp.getState().clearUiRequest(); }} />
-      )}
       {asked && step === "address" && <Asked>A connected app asked to add this account. Check the details, then continue.</Asked>}
 
       {step === "address" && (
         <form className="onboarding-form onboarding-start" onSubmit={findSettings} noValidate>
+          {google && (
+            <>
+              {googleError && (
+                <div className="onboarding-error selectable" role="alert">
+                  <strong>Google sign-in did not finish</strong>
+                  <p>{googleError}</p>
+                </div>
+              )}
+              <div className="onboarding-actions">
+                <Button className="onboarding-google" icon={<ProviderMark id="gmail" size={20} />} disabled={busy} onClick={() => void signInWithBrowser("gmail", "")}>
+                  Sign in with Google
+                </Button>
+              </div>
+              <p className="onboarding-or">or enter an address</p>
+            </>
+          )}
           <ProviderTiles email={email} disabled={busy} onPick={pickProvider} />
           <Field label="Email address" error={error}>
             {(props) => (
@@ -272,7 +280,7 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
         </form>
       )}
 
-      {found && (step === "password" || step === "client" || step === "browser") && (
+      {found && (step === "password" || step === "browser") && (
         <div className="onboarding-who">
           <ProviderMark id={found.server.provider} size={36} />
           <div>
@@ -295,63 +303,48 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
           actions={
             <>
               {back}
-              {provider && <Button disabled={busy} onClick={() => go(browserStep)}>Sign in with {PROVIDER[provider].name}</Button>}
+              {provider && <Button disabled={busy} onClick={() => void signInWithBrowser(provider, found.email)}>Sign in with {COMPANY[provider]}</Button>}
             </>
           }
-        />
-      )}
-
-      {found && provider && step === "client" && (
-        <OauthClientForm
-          provider={provider}
-          current={client}
-          note={note}
-          submit="Save and open browser"
-          onSaved={(saved) => {
-            saveClient(saved);
-            void signInWithBrowser(provider, found.email);
-          }}
-          actions={<>{back}{usePassword}</>}
         />
       )}
 
       {found && provider && step === "browser" && (
         <div className="onboarding-form">
           <div className="onboarding-text">
-            <p>{PROVIDER[provider].name}'s sign-in page opens in your browser. Missovo gets access to your mail and never sees your password.</p>
+            <p>{COMPANY[provider]}'s sign-in page opens in your browser. Missovo gets access to your mail and never sees your password.</p>
             {note}
           </div>
           {error && (
             <div className="onboarding-error selectable" role="alert">
-              <strong>{PROVIDER[provider].name} sign-in did not finish</strong>
+              <strong>{COMPANY[provider]} sign-in did not finish</strong>
               <p>{error}</p>
             </div>
           )}
-          <button type="button" className="onboarding-link" onClick={() => go("client")}>Change the client ID</button>
           <div className="onboarding-actions">
             {back}
             {usePassword}
             <Button data-autofocus variant="primary" icon={<ExternalLink size={14} />} onClick={() => void signInWithBrowser(provider, found.email)}>
-              {error ? "Try again" : "Open browser"}
+              {error ? "Try again" : `Sign in with ${COMPANY[provider]}`}
             </Button>
           </div>
         </div>
       )}
 
-      {found && provider && step === "waiting" && (
+      {signingIn && step === "waiting" && (
         <div className="onboarding-form">
           <div className="onboarding-scene" role="status">
             <div className="onboarding-busy">
-              <ProviderMark id={found.server.provider} size={48} />
+              <ProviderMark id={signingIn.provider} size={48} />
               <Spinner size={64} />
             </div>
             <div>
               <h2>Finish signing in in your browser</h2>
-              <p>Sign in as {found.email} on {PROVIDER[provider].name}'s page, then come back here.</p>
+              <p>Sign in{signingIn.email && ` as ${signingIn.email}`} on {COMPANY[signingIn.provider]}'s page, then come back here.</p>
             </div>
           </div>
           <div className="onboarding-actions onboarding-centred">
-            <Button data-autofocus onClick={() => { attempt.current++; go("browser"); }}>Stop waiting</Button>
+            <Button data-autofocus onClick={() => { attempt.current++; go(signingIn.email ? "browser" : "address"); }}>Stop waiting</Button>
           </div>
         </div>
       )}

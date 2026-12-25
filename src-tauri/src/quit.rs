@@ -1,7 +1,7 @@
 //! Quitting waits a moment for open editors to store what was typed last.
 //!
-//! The menu asks, the interface saves and answers with `finish_quit`. A page
-//! that does not answer cannot keep the app open.
+//! The menu or the system asks, the interface saves and answers with
+//! `finish_quit`. A page that does not answer cannot keep the app open.
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -69,30 +69,127 @@ impl Quit {
 }
 
 pub fn request<R: Runtime>(app: &AppHandle<R>) {
-    let asked = match app.state::<Quit>().request(Instant::now()) {
-        Next::Ask(asked) => asked,
-        _ => return app.exit(0),
+    if !ask(app) {
+        exit(app);
+    }
+}
+
+/// False if there is nothing to wait for.
+fn ask<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let Next::Ask(asked) = app.state::<Quit>().request(Instant::now()) else {
+        return false;
     };
     if let Err(e) = app.emit("app:quit", ()) {
         tracing::warn!("could not ask the page to save: {e}");
-        return app.exit(0);
+        return false;
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(ANSWER_WITHIN).await;
         if app.state::<Quit>().unanswered(asked) {
             tracing::warn!("the page did not say that it saved; quitting anyway");
-            app.exit(0);
+            exit(&app);
         }
     });
+    true
+}
+
+fn exit<R: Runtime>(app: &AppHandle<R>) {
+    if !system::reply(app, true) {
+        app.exit(0);
+    }
 }
 
 pub fn answer<R: Runtime>(app: &AppHandle<R>, saved: bool) {
+    tracing::debug!("the page answered, everything saved: {saved}");
     match app.state::<Quit>().answer(saved, Instant::now()) {
-        Next::Exit => app.exit(0),
-        // The page says what is wrong, which needs the window.
-        _ if !saved => window::show(app),
+        Next::Exit => exit(app),
+        _ if !saved => {
+            system::reply(app, false);
+            // The page says what is wrong, which needs the window.
+            window::show(app);
+        }
         _ => {}
+    }
+}
+
+pub use system::install;
+
+/// Quitting from the Dock, and logging out, do not go through the menu. macOS
+/// asks the application delegate, and lets it answer later.
+#[cfg(target_os = "macos")]
+mod system {
+    use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use objc2::ffi::class_addMethod;
+    use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+    use objc2::{MainThreadMarker, sel};
+    use objc2_app_kit::{NSApplication, NSApplicationTerminateReply as Reply};
+    use tauri::{AppHandle, Runtime};
+
+    static ASK: OnceLock<Box<dyn Fn() -> bool + Send + Sync>> = OnceLock::new();
+    /// macOS waits for an answer.
+    static WAITING: AtomicBool = AtomicBool::new(false);
+
+    /// Tao's delegate has no such method, and Tauri no event for it.
+    pub fn install<R: Runtime>(app: &AppHandle<R>) {
+        let app = app.clone();
+        if ASK.set(Box::new(move || super::ask(&app))).is_err() {
+            return;
+        }
+        let added = AnyClass::get(c"TaoAppDelegateParent").is_some_and(|class| {
+            let class = std::ptr::from_ref(class).cast_mut();
+            let method: extern "C-unwind" fn(&AnyObject, Sel, &AnyObject) -> Reply = should_quit;
+            // SAFETY: the class is registered. The type string says what the
+            // function takes and returns: an NSUInteger, self, _cmd, an object.
+            unsafe {
+                let method = std::mem::transmute::<
+                    extern "C-unwind" fn(&AnyObject, Sel, &AnyObject) -> Reply,
+                    Imp,
+                >(method);
+                let name = sel!(applicationShouldTerminate:);
+                class_addMethod(class, name, method, c"Q@:@".as_ptr()).as_bool()
+            }
+        });
+        if !added {
+            tracing::warn!("quitting from the Dock will not wait for drafts");
+        }
+    }
+
+    extern "C-unwind" fn should_quit(_: &AnyObject, _: Sel, _: &AnyObject) -> Reply {
+        // Before asking: the answer comes on another thread.
+        WAITING.store(true, Ordering::SeqCst);
+        tracing::debug!("macOS asks to quit");
+        if ASK.get().is_some_and(|ask| ask()) {
+            return Reply::TerminateLater;
+        }
+        WAITING.store(false, Ordering::SeqCst);
+        Reply::TerminateNow
+    }
+
+    /// False if macOS did not ask.
+    pub fn reply<R: Runtime>(app: &AppHandle<R>, quit: bool) -> bool {
+        if !WAITING.swap(false, Ordering::SeqCst) {
+            return false;
+        }
+        app.run_on_main_thread(move || {
+            if let Some(main) = MainThreadMarker::new() {
+                NSApplication::sharedApplication(main).replyToApplicationShouldTerminate(quit);
+            }
+        })
+        .is_ok()
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod system {
+    use tauri::{AppHandle, Runtime};
+
+    pub fn install<R: Runtime>(_: &AppHandle<R>) {}
+
+    pub fn reply<R: Runtime>(_: &AppHandle<R>, _: bool) -> bool {
+        false
     }
 }
 

@@ -44,41 +44,32 @@ Most providers want an **app password** instead of your usual one:
 | Provider | Where |
 |---|---|
 | Gmail | [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Needs 2-Step Verification. Not available for some work accounts or with Advanced Protection. |
-| iCloud | [account.apple.com](https://account.apple.com), Sign-In and Security, App-Specific Passwords |
 | Yahoo, AOL, Fastmail | In the security settings of your account |
 | Proton | Run Proton Mail Bridge and use the password it shows |
-| Outlook.com | Not possible. Microsoft only accepts browser sign-in, see below. Also turn on IMAP in the Outlook.com settings. |
+| Outlook.com, Microsoft 365, iCloud | Not supported yet |
 
-### Sign in with Google or Microsoft
+For Gmail you can also sign in on Google's own page in the browser. A work account may need its
+administrator to allow Missovo.
 
-These companies only open their sign-in page for registered apps, and Missovo does not come
-with a registration. You can make your own once, for free, and enter it under Settings, Accounts.
+## Register the app with Google
 
-**Google**
+Only whoever builds Missovo does this. Google opens its sign-in page for registered apps only, so
+the registration is built in. Copy `config/oauth.env.example` to `config/oauth.env`, which Git
+ignores, fill it in and build. Without it the app works, but has no Google sign-in.
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com/).
 2. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and register the
-   app. The audience decides who can sign in:
-   - **Personal**: only the Google account that made the project. No warning, no expiry. This
-     cannot be changed later.
-   - **External**: other accounts too. Add them as test users. While the app is in *Testing*,
-     Google ends every sign-in after 7 days. *Publish app* stops that; Google then shows an
-     "unverified app" warning, and at most 100 accounts can sign in.
+   app with the audience **External**. While it is in *Testing*, only test users can sign in and
+   Google ends every sign-in after 7 days. *Publish app* stops both; until Google has verified the
+   app, it shows an "unverified app" warning and lets at most 100 accounts in.
 3. Under [Data Access](https://console.cloud.google.com/auth/scopes), add the scope
    `https://mail.google.com/` by hand.
 4. Under [Clients](https://console.cloud.google.com/auth/clients), create a client of the type
-   **Desktop app**. Copy the client ID and the secret; the secret is shown only once.
+   **Desktop app**. Copy the client ID and the secret; the secret is shown only once. Anyone can
+   read it out of the app, and Google does not count on it staying secret in desktop apps.
 
-**Microsoft**
-
-1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open App registrations
-   and choose New registration. This needs a free Azure account.
-2. Supported account types: **Any Entra ID Tenant + Personal Microsoft accounts**.
-3. Under Authentication, choose Add Redirect URI, then **Mobile and desktop applications**, and
-   enter `http://localhost`.
-4. Copy the Application (client) ID. No secret is needed.
-
-A work account may also need its administrator to allow the app, IMAP and SMTP sign-in.
+An account stays tied to the client ID it signed in with. After a change of ID, everyone has to
+sign in again.
 
 ## Open it when the computer starts
 

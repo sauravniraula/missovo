@@ -1,4 +1,4 @@
-import { AtSign, Cloud } from "lucide-react";
+import { AtSign } from "lucide-react";
 import type { ReactNode } from "react";
 import { domainOf } from "./server";
 import { Mark, type Hue } from "./Mark";
@@ -8,8 +8,6 @@ interface Provider { id: string; name: string; hue: Hue; mark: ReactNode; domain
 // Drawn here on purpose: a letter each, not the companies' logos.
 const PROVIDERS: Provider[] = [
   { id: "gmail", name: "Gmail", hue: "red", mark: "G", domains: ["gmail.com", "googlemail.com"] },
-  { id: "outlook", name: "Outlook", hue: "blue", mark: "O", domains: ["outlook.com", "hotmail.com", "live.com", "msn.com"] },
-  { id: "icloud", name: "iCloud", hue: "blue", mark: <Cloud />, domains: ["icloud.com", "me.com", "mac.com"] },
   { id: "yahoo", name: "Yahoo", hue: "purple", mark: "Y", domains: ["yahoo.com", "ymail.com"] },
   { id: "fastmail", name: "Fastmail", hue: "amber", mark: "F", domains: ["fastmail.com", "fastmail.fm"] },
 ];

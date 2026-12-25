@@ -27,7 +27,6 @@ export const useApp = create<AppState>()((set, get) => ({
   addAccountOpen: false,
   addAccountPrefill: null,
   passwordFor: null,
-  oauthClientFor: null,
   composers: [],
 
   go: (screen) => set({ screen }),
@@ -89,7 +88,7 @@ export const useApp = create<AppState>()((set, get) => ({
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   openSettings: (settingsTab) => set({ settingsTab }),
   setAddAccountOpen: (addAccountOpen) => set({ addAccountOpen }),
-  clearUiRequest: () => set({ addAccountPrefill: null, passwordFor: null, oauthClientFor: null }),
+  clearUiRequest: () => set({ addAccountPrefill: null, passwordFor: null }),
 
   async saveAppSettings(settings) {
     const before = get().appSettings;
@@ -273,9 +272,6 @@ async function openFor(request: UiOpen) {
       break;
     case "password":
       useApp.setState({ passwordFor: request.accountId, settingsTab: "accounts" });
-      break;
-    case "oauthClient":
-      useApp.setState({ oauthClientFor: request.provider, settingsTab: "accounts" });
       break;
     case "settings":
       app.openSettings(request.tab);

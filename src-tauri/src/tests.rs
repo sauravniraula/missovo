@@ -322,11 +322,7 @@ fn fill(store: &Store) -> (i64, i64) {
 }
 
 /// Arguments that may be null, which a command accepts being left out.
-const OPTIONAL: &[(&str, &str)] = &[
-    ("sync_now", "accountId"),
-    ("set_oauth_client", "clientSecret"),
-    ("send_draft", "sendAt"),
-];
+const OPTIONAL: &[(&str, &str)] = &[("sync_now", "accountId"), ("send_draft", "sendAt")];
 
 #[test]
 fn arguments_have_the_names_in_the_contract() {
@@ -360,16 +356,6 @@ fn arguments_have_the_names_in_the_contract() {
     let error = fixture.error("sync_now", json!({ "accountId": "x" }));
     assert!(error.contains("`accountId`"), "{error}");
     fixture.ok("sync_now", json!({ "accountId": null }));
-    let client = json!({ "provider": "gmail", "clientId": "id", "clientSecret": "secret" });
-    fixture.ok("set_oauth_client", client);
-    let clients = fixture.ok("oauth_clients", json!({}));
-    let gmail = clients
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|client| client["provider"] == "gmail")
-        .unwrap();
-    assert_eq!(gmail["hasSecret"], true);
     fixture.stop();
 }
 
@@ -761,7 +747,6 @@ fn requests_obey_the_switches_and_refuse_strange_arguments() {
         ("add_account", json!({ "email": "a@example.com" })),
         ("reauthenticate_account", json!({ "accountId": account })),
         ("remove_account", json!({ "accountId": account })),
-        ("set_oauth_client", json!({ "provider": "gmail" })),
         (
             "send_draft",
             json!({ "draftId": 1, "recipients": [], "subject": "", "body": "" }),
@@ -806,11 +791,6 @@ fn requests_open_forms_and_pages_but_no_addresses() {
             "reauthenticate_account",
             json!({ "accountId": account }),
             json!({ "what": "password", "accountId": account }),
-        ),
-        (
-            "set_oauth_client",
-            json!({ "provider": "outlook" }),
-            json!({ "what": "oauthClient", "provider": "outlook" }),
         ),
         (
             "open_in_missovo",

@@ -19,7 +19,7 @@
 import type { Events, Host } from "./api";
 import { DEFAULT_APP_SETTINGS, LOGO_CID, LOGO_SVG, P, SEEDS, demoAccounts, demoFolders, type Seed } from "./demo-data";
 import type {
-  Account, Address, AppSettings, Commands, ConnectedApp, ConnectRequest, Draft, Folder, McpServerInfo, Message, OauthClient, OutboxItem,
+  Account, Address, AppSettings, Commands, ConnectedApp, ConnectRequest, Draft, Folder, McpServerInfo, Message, OutboxItem,
   ServerSettings, ThreadAction, ThreadQuery, ThreadSummary, ThreadSummaryAi,
 } from "./types";
 
@@ -37,7 +37,6 @@ let folders: Folder[] = flags.has("empty") ? [] : demoFolders();
 let threads: Thread[] = [];
 let drafts: Draft[] = [];
 let outbox: OutboxItem[] = [];
-let oauth: OauthClient[] = flags.has("empty") ? [] : [{ provider: "gmail", clientId: "demo-client.apps.example", hasSecret: true }];
 let mcp: { enabled: boolean; port: number; publicUrl: string | null } = { enabled: flags.has("mcp"), port: 47615, publicUrl: null };
 let mcpApps: ConnectedApp[] = flags.has("mcp")
   ? [
@@ -298,8 +297,8 @@ const commands: Handlers = {
     if (input.password === "wrong") throw "The server rejected this password.";
     return addAccount(input.email, input.displayName, input.server, "password");
   },
-  add_account_oauth: async ({ provider, email, displayName }) => {
-    if (!oauth.some((c) => c.provider === provider)) throw "Register a client id first.";
+  add_account_oauth: async ({ email: typed, displayName }) => {
+    const email = typed || "ada.berg@gmail.com";
     await new Promise((done) => setTimeout(done, 400));
     return addAccount(email, displayName, detect(email), "oauth");
   },
@@ -331,11 +330,7 @@ const commands: Handlers = {
     accounts = accounts.map((a) => (mine(a) ? { ...a, status: "idle", lastError: null, lastSync: now() } : a));
     emit("accounts:changed");
   },
-  oauth_clients: () => oauth,
-  set_oauth_client: ({ provider, clientId, clientSecret }) => {
-    const before = oauth.find((c) => c.provider === provider);
-    oauth = [...oauth.filter((c) => c.provider !== provider), { provider, clientId, hasSecret: clientSecret === null ? !!before?.hasSecret : !!clientSecret }];
-  },
+  oauth_providers: () => (flags.has("no-oauth") ? [] : ["gmail"]),
 
   list_folders: () => counted(),
   list_threads: ({ query }) => {

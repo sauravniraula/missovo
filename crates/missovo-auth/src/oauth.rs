@@ -33,6 +33,7 @@ pub struct Endpoints {
 }
 
 /// The registered app.
+#[derive(Clone)]
 pub struct App {
     pub id: String,
     pub secret: Option<String>,
@@ -210,8 +211,6 @@ struct Reply {
 #[derive(Deserialize)]
 struct Refusal {
     error: String,
-    #[serde(default)]
-    error_description: String,
 }
 
 /// Errors are written here from scratch: reqwest's and serde's own messages can
@@ -267,16 +266,17 @@ async fn request(
 fn refused(provider: Provider, refusal: &Refusal) -> Error {
     let name = provider.name();
     match refusal.error.as_str() {
-        "invalid_grant" | "interaction_required" | "consent_required" | "login_required" => {
-            Error::Auth(format!("{name} needs you to sign in again."))
-        }
+        // The last two: the client this sign-in was issued to is gone. A new
+        // sign-in uses the one built in.
+        "invalid_grant"
+        | "interaction_required"
+        | "consent_required"
+        | "login_required"
+        | "deleted_client"
+        | "disabled_client" => Error::Auth(format!("{name} needs you to sign in again.")),
         "invalid_client" | "unauthorized_client" => Error::Auth(format!(
-            "{name} did not accept the client ID or client secret. Check them in Settings."
+            "{name} does not accept this copy of Missovo. Look for a newer version."
         )),
-        // Google's answer when a desktop client is set up without its secret.
-        "invalid_request" if refusal.error_description.contains("client_secret") => Error::Auth(
-            format!("{name} also needs the client secret. Add it in Settings."),
-        ),
         "server_error" | "temporarily_unavailable" | "slow_down" => {
             Error::Network(format!("{name} sign-in is having trouble."))
         }

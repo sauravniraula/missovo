@@ -138,7 +138,8 @@ export interface AppSettings {
   /** At login, start without showing the window. */
   startHidden: boolean;
 }
-export interface OauthClient { provider: "gmail" | "outlook"; clientId: string; hasSecret: boolean }
+/** Signs in on its own page in the browser. */
+export type OauthProvider = "gmail" | "outlook";
 
 /** The window comes forward before this arrives. Nothing here acts by itself:
  *  the user still finishes every form. */
@@ -148,7 +149,6 @@ export type UiOpen =
   | { what: "view"; query: ThreadQuery }
   | { what: "addAccount"; email: string; displayName: string }
   | { what: "password"; accountId: number }
-  | { what: "oauthClient"; provider: "gmail" | "outlook" }
   | { what: "settings"; tab: "accounts" | "mcp" | "general" };
 
 export interface Commands {
@@ -156,14 +156,14 @@ export interface Commands {
   detect_settings: [{ email: string }, ServerSettings];
   add_account: [{ input: { email: string; displayName: string; password: string; server: ServerSettings } }, Account];
   /** Opens the browser and resolves once sign-in finishes. */
-  add_account_oauth: [{ provider: "gmail" | "outlook"; email: string; displayName: string }, Account];
+  add_account_oauth: [{ provider: OauthProvider; email: string; displayName: string }, Account];
   update_account: [{ id: number; displayName: string; color: string; signature: string }, Account];
   /** Replace a rejected password. */
   set_account_password: [{ id: number; password: string }, void];
   remove_account: [{ id: number }, void];
   sync_now: [{ accountId: number | null }, void];
-  oauth_clients: [{}, OauthClient[]];
-  set_oauth_client: [{ provider: "gmail" | "outlook"; clientId: string; clientSecret: string | null }, void];
+  /** The ones this build is registered with. */
+  oauth_providers: [{}, OauthProvider[]];
 
   list_folders: [{}, Folder[]];
   list_threads: [{ query: ThreadQuery }, ThreadPage];
