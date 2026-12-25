@@ -1,22 +1,14 @@
 # Builds Opentelex and publishes it as a GitHub release.
 #
-# Run it by hand on main: raise the version in Cargo.toml, add the notes as
-# docs/releases/<version>.md, merge, then Actions, Release, Run workflow.
-# The tag is made last, so a failed build leaves nothing behind.
+# Runs only when a version tag is pushed: raise the version in Cargo.toml, add
+# the notes as docs/releases/<version>.md, merge, then tag that commit on main
+# as v<version> and push the tag. The release is made last. After a failed build
+# the tag is there without one, and the failed jobs can be run again.
 name: Release
 
 on:
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish the release. Off builds and tests only.
-        type: boolean
-        default: true
-  # Tries the workflow out; never publishes.
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - scripts/smoke-linux.sh
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -40,18 +32,17 @@ jobs:
       - id: read
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISH: ${{ inputs.publish }}
         run: |
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
           echo "Version $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           test -s "docs/releases/$version.md" || { echo "::error::docs/releases/$version.md is missing"; exit 1; }
-          if [ "$PUBLISH" = true ]; then
-            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Releases are made from main"; exit 1; }
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" >/dev/null 2>&1; then
-              echo "::error::v$version already exists. Raise the version in Cargo.toml."; exit 1
-            fi
-          fi
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, Cargo.toml says $version"; exit 1; }
+          # Seen from main, a commit that is part of it is behind or identical.
+          case $(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status) in
+            behind|identical) ;;
+            *) echo "::error::Releases are made from main"; exit 1 ;;
+          esac
 
   macos:
     needs: version
@@ -152,7 +143,6 @@ jobs:
 
   publish:
     needs: [version, macos, linux]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -175,5 +165,5 @@ jobs:
           set -- *
           [ $# = 5 ] || { echo "::error::Expected 5 files, found $#"; exit 1; }
           sha256sum -- "$@" > SHA256SUMS
-          gh release create "v$VERSION" "$@" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$@" SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Opentelex $VERSION" --notes-file "../docs/releases/$VERSION.md"

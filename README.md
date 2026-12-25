@@ -185,8 +185,9 @@ in `~/.local/share/Opentelex`.
 ## Release a new version
 
 1. Raise `version` in `Cargo.toml` and add the notes as `docs/releases/<version>.md`. Merge both.
-2. On GitHub, open Actions, Release and run the workflow on `main`. It tests and builds
-   everything, then makes the tag and the release. If anything fails, nothing is published.
+2. Tag the merged commit on `main` and push the tag, for example
+   `git tag v0.2.0 && git push origin v0.2.0`. GitHub tests and builds everything, then makes the
+   release. If anything fails, nothing is published; run the failed jobs again from Actions.
 
 The Google registration comes from the repository secrets `OPENTELEX_GOOGLE_CLIENT_ID` and
 `OPENTELEX_GOOGLE_CLIENT_SECRET`.
