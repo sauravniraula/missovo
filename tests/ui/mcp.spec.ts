@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-type Ask = Parameters<typeof window.__missovoDemo.askToConnect>[0];
-const ask = (page: Page, request: Ask = {}) => page.evaluate((r) => window.__missovoDemo.askToConnect(r), request);
+type Ask = Parameters<typeof window.__opentelexDemo.askToConnect>[0];
+const ask = (page: Page, request: Ask = {}) => page.evaluate((r) => window.__opentelexDemo.askToConnect(r), request);
 const answers = (page: Page) =>
-  page.evaluate(() => window.__missovoDemo.calls.filter((c) => c.name === "answer_mcp_request").map((c) => c.args as any));
+  page.evaluate(() => window.__opentelexDemo.calls.filter((c) => c.name === "answer_mcp_request").map((c) => c.args as any));
 
 const connect = (page: Page) => page.getByRole("dialog", { name: "An app wants to read your mail" });
 const allow = (page: Page) => connect(page).getByRole("button", { name: "Allow", exact: true });
@@ -155,7 +155,7 @@ test("a request that expires or vanishes closes by itself", async ({ page }) => 
 
   const id = await ask(page, { name: "Gone app" });
   await expect(connect(page)).toBeVisible();
-  await page.evaluate((r) => window.__missovoDemo.dropRequest(r), id);
+  await page.evaluate((r) => window.__opentelexDemo.dropRequest(r), id);
   await expect(connect(page)).toHaveCount(0);
   await expect(page.getByText("The request from “Gone app” has ended.")).toBeVisible();
   expect(await answers(page)).toEqual([]);
@@ -167,7 +167,7 @@ test("a request that expires while the core is out of touch", async ({ page }) =
   await ask(page, { name: "Slow app", seconds: 30 });
   await appears(page);
   // The core never reports it.
-  await page.evaluate(() => void window.__missovoDemo.delay("mcp_requests", 1e9));
+  await page.evaluate(() => void window.__opentelexDemo.delay("mcp_requests", 1e9));
   await page.clock.runFor(31_000);
   await expect(connect(page)).toHaveCount(0);
 });
@@ -194,7 +194,7 @@ test("several requests come one after another", async ({ page }) => {
 
 test("a failed answer is shown and can be repeated", async ({ page }) => {
   await ask(page);
-  await page.evaluate(() => window.__missovoDemo.failNext("answer_mcp_request", "The database is busy."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("answer_mcp_request", "The database is busy."));
   await allow(page).click();
   await expect(connect(page).getByRole("alert")).toHaveText("The database is busy.");
   await allow(page).click();
@@ -235,7 +235,7 @@ test("it stays over whatever opens later, and shortcuts are quiet", async ({ pag
   await page.keyboard.press("e");
   await page.keyboard.press("c");
   await page.keyboard.press("Meta+k");
-  await page.evaluate(() => window.__missovoDemo.emit("ui:open", { what: "settings", tab: "general" }));
+  await page.evaluate(() => window.__opentelexDemo.emit("ui:open", { what: "settings", tab: "general" }));
   const settings = page.getByRole("dialog", { name: "Settings" });
   await expect(page.locator(".settings")).toBeVisible();
   // Not reachable while the question is open.
@@ -256,7 +256,7 @@ test("it stays over whatever opens later, and shortcuts are quiet", async ({ pag
   expect(await page.evaluate(() => !!document.activeElement?.closest(".settings"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(settings).toHaveCount(0);
-  const archived = await page.evaluate(() => window.__missovoDemo.calls.filter((c) => (c.args as any).action?.kind === "archive"));
+  const archived = await page.evaluate(() => window.__opentelexDemo.calls.filter((c) => (c.args as any).action?.kind === "archive"));
   expect(archived).toEqual([]);
   await expect(page.locator("textarea")).toHaveCount(0);
 });

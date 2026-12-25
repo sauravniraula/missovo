@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { fullTime, relativeTime } from "../../lib/format";
 import type { ThreadSummaryAi } from "../../lib/types";
 
-const KEY = "missovo.reader.summary";
+const KEY = "opentelex.reader.summary";
 
 /** A summary a connected app has written. Its words come from mail, so they are shown as text and nothing else. */
 export function SummaryCard({ summary }: { summary: ThreadSummaryAi }) {

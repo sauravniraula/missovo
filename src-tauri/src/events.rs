@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use missovo_core::MailAccess;
-use missovo_core::models::{Address, FolderRole, Message};
-use missovo_core::store::Store;
-use missovo_sync::Event;
+use opentelex_core::MailAccess;
+use opentelex_core::models::{Address, FolderRole, Message};
+use opentelex_core::store::Store;
+use opentelex_sync::Event;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_notification::NotificationExt;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -128,7 +128,7 @@ fn plain(body: String) -> String {
     }
 }
 
-fn describe(store: &Store, ids: &[i64]) -> missovo_core::Result<Option<(String, String)>> {
+fn describe(store: &Store, ids: &[i64]) -> opentelex_core::Result<Option<(String, String)>> {
     if !settings::load(store)?.notifications {
         return Ok(None);
     }

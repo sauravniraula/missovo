@@ -8,7 +8,7 @@ const setState = (page: Page, patch: Record<string, unknown>) =>
 const state = <T = unknown>(page: Page, key: string) =>
   page.evaluate(async ([path, k]) => (await import(path)).useApp.getState()[k], [store, key]) as Promise<T>;
 const calls = (page: Page, name: string) =>
-  page.evaluate((n) => window.__missovoDemo.calls.filter((c) => c.name === n).map((c) => c.args as any), name);
+  page.evaluate((n) => window.__opentelexDemo.calls.filter((c) => c.name === n).map((c) => c.args as any), name);
 const firstThread = (page: Page) =>
   page.evaluate(async () => {
     const { call } = await import("/src/lib/api.ts" as string);
@@ -122,7 +122,7 @@ test("acts on the open conversation only when there is one", async ({ page }) =>
   const thread = await firstThread(page);
   await setState(page, { screen: "mail", threadId: thread.id });
   await page.evaluate(() => {
-    window.addEventListener("missovo:key", (e) => ((window as any).__key = (e as CustomEvent).detail));
+    window.addEventListener("opentelex:key", (e) => ((window as any).__key = (e as CustomEvent).detail));
   });
   await open(page);
   await expect(page.locator(".palette").getByRole("option", { name: thread.starred ? /^Remove star/ : /^Star/ })).toBeVisible();
@@ -158,10 +158,10 @@ test("a search as you type sends one request and opens a conversation", async ({
 
 test("a late answer to an older search is dropped", async ({ page }) => {
   await open(page);
-  await page.evaluate(() => window.__missovoDemo.delay("list_threads", 900));
+  await page.evaluate(() => window.__opentelexDemo.delay("list_threads", 900));
   await field(page).fill("coffee");
   await expect.poll(async () => (await calls(page, "list_threads")).some((c) => c.query.search === "coffee")).toBe(true);
-  await page.evaluate(() => window.__missovoDemo.delay("list_threads", 10));
+  await page.evaluate(() => window.__opentelexDemo.delay("list_threads", 10));
   await field(page).fill("museum");
   const museum = page.locator(".palette").getByRole("option", { name: /Restock of your postcards/ });
   await expect(museum).toBeVisible();
@@ -172,7 +172,7 @@ test("a late answer to an older search is dropped", async ({ page }) => {
 
 test("a failed search says so, and commands keep working", async ({ page }) => {
   await open(page);
-  await page.evaluate(() => window.__missovoDemo.failNext("list_threads", "The index is being rebuilt."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("list_threads", "The index is being rebuilt."));
   await field(page).fill("drafts");
   await expect(page.locator(".palette-error")).toHaveText("Mail could not be searched. The index is being rebuilt.");
   await page.keyboard.press("Enter");

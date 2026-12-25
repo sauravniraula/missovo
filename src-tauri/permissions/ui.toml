@@ -2,7 +2,7 @@
 # src/commands/mod.rs and the contract the same.
 [[permission]]
 identifier = "ui-commands"
-description = "Every Missovo command the interface uses."
+description = "Every Opentelex command the interface uses."
 commands.allow = [
     "list_accounts",
     "detect_settings",

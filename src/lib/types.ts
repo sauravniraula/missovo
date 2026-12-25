@@ -1,4 +1,4 @@
-// Mirrors crates/missovo-core/src/models.rs.
+// Mirrors crates/opentelex-core/src/models.rs.
 // Change both sides together. All timestamps are Unix seconds.
 
 export type AuthKind = "password" | "oauth";
@@ -91,8 +91,8 @@ export interface Draft {
 export interface OutboxItem { id: number; draft: Draft; sendAt: number; attempts: number; lastError: string | null }
 
 // ---- MCP ----
-// Missovo has no AI of its own. Other apps connect to its MCP server over HTTP
-// and sign in with OAuth. It runs inside Missovo, so only while Missovo is open.
+// Opentelex has no AI of its own. Other apps connect to its MCP server over HTTP
+// and sign in with OAuth. It runs inside Opentelex, so only while Opentelex is open.
 export interface McpServerInfo {
   enabled: boolean;
   /** Listening right now. */
@@ -174,7 +174,7 @@ export interface Commands {
   inline_images: [{ messageId: number }, Record<string, string>];
   open_attachment: [{ id: number }, void];
   save_attachment: [{ id: number; path: string }, void];
-  /** Copies a received attachment into Missovo's own storage, to forward it. Returns its path. */
+  /** Copies a received attachment into Opentelex's own storage, to forward it. Returns its path. */
   stage_attachment: [{ id: number }, string];
 
   list_drafts: [{}, Draft[]];
@@ -209,5 +209,5 @@ export interface Commands {
 //         "outbox:changed" (void);
 //         "settings:changed" (void) - refetch app settings;
 //         "mcp:changed" (void) - refetch server state, connected apps and open connect requests;
-//         "ui:open" (UiOpen) - a connected app asked Missovo to show something;
+//         "ui:open" (UiOpen) - a connected app asked Opentelex to show something;
 //         "app:quit" (void) - save what is open, then call finish_quit. Quitting waits 3 seconds at most.

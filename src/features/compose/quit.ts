@@ -12,7 +12,7 @@ export function useSaveBeforeQuit() {
         const saves: Promise<boolean>[] = [];
         eachSession((session) => saves.push(session.flush()));
         const saved = (await Promise.all(saves)).every(Boolean);
-        if (!saved) pushToast({ text: "A draft could not be saved, so Missovo is still open. Quit again to leave without it.", tone: "error" });
+        if (!saved) pushToast({ text: "A draft could not be saved, so Opentelex is still open. Quit again to leave without it.", tone: "error" });
         await call("finish_quit", { saved }).catch(console.error);
       }),
     [],

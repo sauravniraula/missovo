@@ -1,4 +1,4 @@
-//! The Missovo desktop shell: the window, the commands behind it and what the
+//! The Opentelex desktop shell: the window, the commands behind it and what the
 //! system sees (menus, notifications, Dock badge). The mail work is in `crates/`.
 
 mod commands;
@@ -22,7 +22,7 @@ mod window;
 use std::path::Path;
 use std::time::Duration;
 
-use missovo_core::store;
+use opentelex_core::store;
 use tauri::{App, AppHandle, Builder, Context, Manager, RunEvent, Runtime, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_notification::NotificationExt;
@@ -35,18 +35,20 @@ use state::AppState;
 
 /// The name people see. The only other place is `productName` in
 /// tauri.conf.json, and a test keeps the two the same.
-pub const APP_NAME: &str = "Missovo";
+pub const APP_NAME: &str = "Opentelex";
 
 /// How long quitting waits for the servers to hang up.
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub fn run() {
     start_logging();
+    // Before the window plugin looks for its file in there.
+    let moved = store::adopt_missovo();
     let database = store::default_path();
     let mut builder = Builder::default();
     // A second copy on the same mailbox only brings the first one forward.
     // With its own data folder it is a separate mailbox and may run beside it.
-    if std::env::var_os("MISSOVO_DATA_DIR").is_none() {
+    if std::env::var_os("OPENTELEX_DATA_DIR").is_none() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
             if !login_item::is_login_launch(arguments) {
                 window::show(app);
@@ -84,7 +86,16 @@ pub fn run() {
             }
         })
         .setup(move |app| {
-            if let Err(e) = start(app, &database) {
+            let started = match moved {
+                Ok(moved) => {
+                    if moved {
+                        tracing::info!("took over the mailbox of Missovo");
+                    }
+                    start(app, &database)
+                }
+                Err(e) => Err(e.into()),
+            };
+            if let Err(e) = started {
                 tracing::error!("could not start: {e}");
                 explain_and_quit(app.handle(), &e.to_string());
             }
@@ -199,10 +210,10 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
 }
 
 /// Goes to stderr. Never log addresses, subjects, mail text or secrets.
-/// `MISSOVO_LOG` takes targets, for example `missovo_sync=debug`.
+/// `OPENTELEX_LOG` takes targets, for example `opentelex_sync=debug`.
 fn start_logging() {
-    let default = || Targets::new().with_target("missovo", tracing::Level::INFO);
-    let filter = std::env::var("MISSOVO_LOG")
+    let default = || Targets::new().with_target("opentelex", tracing::Level::INFO);
+    let filter = std::env::var("OPENTELEX_LOG")
         .ok()
         .and_then(|raw| raw.parse::<Targets>().ok())
         .unwrap_or_else(default);

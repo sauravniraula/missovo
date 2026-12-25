@@ -36,7 +36,7 @@ test("lists important unread first and opens a conversation", async ({ page }) =
   await expect(headings.nth(1)).toHaveText("Other unread");
   const row = region(page, "Important and unread").getByRole("button", { name: /Homepage concept, round two/ });
   // Nothing on this page may count as reading the mail.
-  expect((await page.evaluate(() => window.__missovoDemo.calls)).map((c) => c.name)).not.toContain("thread_action");
+  expect((await page.evaluate(() => window.__opentelexDemo.calls)).map((c) => c.name)).not.toContain("thread_action");
   await row.click();
   expect(await state(page, "screen")).toBe("mail");
   expect(await state(page, "threadId")).toEqual(expect.any(Number));
@@ -101,7 +101,7 @@ test("without a connected app there are no groups by importance or action items"
   await openToday(page);
   await expect(region(page, "Unread")).toBeVisible();
   await expect(region(page, "Action items")).toHaveCount(0);
-  expect((await page.evaluate(() => window.__missovoDemo.calls)).map((c) => c.name)).not.toContain("get_thread");
+  expect((await page.evaluate(() => window.__opentelexDemo.calls)).map((c) => c.name)).not.toContain("get_thread");
 });
 
 test("shows scheduled mail as it is added, and leads to the outbox", async ({ page }) => {

@@ -132,21 +132,25 @@ mod tests {
 
     #[test]
     fn only_the_exact_argument_counts() {
-        assert!(is_login_launch(["/x/missovo", "--at-login"]));
-        assert!(!is_login_launch(["/x/missovo"]));
-        assert!(!is_login_launch(["/x/missovo", "--at-login=1", "at-login"]));
+        assert!(is_login_launch(["/x/opentelex", "--at-login"]));
+        assert!(!is_login_launch(["/x/opentelex"]));
+        assert!(!is_login_launch([
+            "/x/opentelex",
+            "--at-login=1",
+            "at-login"
+        ]));
     }
 
     #[test]
     fn a_login_item_that_would_break_is_refused() {
-        let installed = Path::new("/Applications/Some App.app/Contents/MacOS/missovo");
+        let installed = Path::new("/Applications/Some App.app/Contents/MacOS/opentelex");
         assert_eq!(refusal(installed, false), None);
         assert!(refusal(installed, true).is_some());
         #[cfg(target_os = "macos")]
         for path in [
-            "/Volumes/Some App/Some App.app/Contents/MacOS/missovo",
-            "/private/var/folders/x/AppTranslocation/1/d/Some App.app/Contents/MacOS/missovo",
-            "/Users/me/target/release/missovo",
+            "/Volumes/Some App/Some App.app/Contents/MacOS/opentelex",
+            "/private/var/folders/x/AppTranslocation/1/d/Some App.app/Contents/MacOS/opentelex",
+            "/Users/me/target/release/opentelex",
         ] {
             assert!(refusal(Path::new(path), false).is_some(), "{path}");
         }

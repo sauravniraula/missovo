@@ -1,8 +1,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use missovo_core::MailAccess;
-use missovo_core::models::{Draft, OutboxItem};
-use missovo_sync::Event;
+use opentelex_core::MailAccess;
+use opentelex_core::models::{Draft, OutboxItem};
+use opentelex_sync::Event;
 use tauri::State;
 
 use super::settings;

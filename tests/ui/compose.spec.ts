@@ -23,7 +23,7 @@ async function go(page: Page, screen: "drafts" | "outbox") {
 }
 
 const calls = <T>(page: Page, name: string) =>
-  page.evaluate((n) => window.__missovoDemo.calls.filter((c) => c.name === n).map((c) => c.args), name) as Promise<T[]>;
+  page.evaluate((n) => window.__opentelexDemo.calls.filter((c) => c.name === n).map((c) => c.args), name) as Promise<T[]>;
 
 /** Runs a command the way another app would, without the editor knowing. */
 const outside = <T>(page: Page, name: string, args: unknown) =>
@@ -35,7 +35,7 @@ const outside = <T>(page: Page, name: string, args: unknown) =>
 
 const stored = (page: Page) => outside<Draft[]>(page, "list_drafts", {});
 const mailChanged = (page: Page) =>
-  page.evaluate(() => window.__missovoDemo.deliver({ subject: "Something new", text: "Hello" }));
+  page.evaluate(() => window.__opentelexDemo.deliver({ subject: "Something new", text: "Hello" }));
 
 const editors = (page: Page) => page.locator(".composer");
 const to = (page: Page) => page.getByRole("combobox", { name: "To", exact: true });
@@ -145,7 +145,7 @@ test("contacts complete and chips work from the keyboard", async ({ page }) => {
 });
 
 test("Enter before the lookup answers still picks the contact", async ({ page }) => {
-  await page.evaluate(() => window.__missovoDemo.delay("search_contacts", 400));
+  await page.evaluate(() => window.__opentelexDemo.delay("search_contacts", 400));
   await compose(page);
   await to(page).pressSequentially("frey");
   await page.keyboard.press("Enter");
@@ -156,7 +156,7 @@ test("a slow save neither creates a second draft nor loses newer text", async ({
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".app")).toBeVisible();
-  await page.evaluate(() => window.__missovoDemo.delay("save_draft", 3000));
+  await page.evaluate(() => window.__opentelexDemo.delay("save_draft", 3000));
   await compose(page);
   await page.clock.pauseAt(Date.now() + 60_000);
   await subject(page).fill("Slow");
@@ -185,7 +185,7 @@ test("quitting stores what was typed last, or says that it could not", async ({ 
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".app")).toBeVisible();
-  const quit = () => page.evaluate(() => window.__missovoDemo.emit("app:quit", undefined));
+  const quit = () => page.evaluate(() => window.__opentelexDemo.emit("app:quit", undefined));
   const answers = async () => (await calls<{ saved: boolean }>(page, "finish_quit")).map((a) => a.saved);
   await quit();
   await page.clock.runFor(100);
@@ -203,14 +203,14 @@ test("quitting stores what was typed last, or says that it could not", async ({ 
   // Not `stored`, which would wait for the paused clock.
   expect((await calls<SavedDraft>(page, "save_draft")).map((c) => c.draft.subject)).toEqual(["Last words"]);
 
-  await page.evaluate(() => window.__missovoDemo.failNext("save_draft", "The disk is full."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("save_draft", "The disk is full."));
   await subject(page).fill("Last words, really");
   await quit();
   await expect.poll(async () => {
     await page.clock.runFor(10);
     return answers();
   }).toEqual([true, true, false]);
-  await expect(page.getByText("A draft could not be saved, so Missovo is still open.")).toBeVisible();
+  await expect(page.getByText("A draft could not be saved, so Opentelex is still open.")).toBeVisible();
 });
 
 test("autosave waits for a pause, then says so", async ({ page }) => {
@@ -231,7 +231,7 @@ test("autosave waits for a pause, then says so", async ({ page }) => {
 });
 
 test("a save that fails is reported and tried again", async ({ page }) => {
-  await page.evaluate(() => window.__missovoDemo.failNext("save_draft", "The disk is full."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("save_draft", "The disk is full."));
   await compose(page);
   await subject(page).fill("Keep me");
   await expect(page.getByRole("alert")).toHaveText("Not saved. The disk is full.");
@@ -302,7 +302,7 @@ test("sending twice sends once, and undo brings everything back", async ({ page 
 
 test("a failed send keeps the text and can be repeated", async ({ page }) => {
   await compose(page, { subject: "Hi", body: "Hello", to: [{ name: "", email: "maya@example.com" }] });
-  await page.evaluate(() => window.__missovoDemo.failNext("send_draft", "The outbox could not be written."));
+  await page.evaluate(() => window.__opentelexDemo.failNext("send_draft", "The outbox could not be written."));
   await body(page).press("Meta+Enter");
   await expect(page.getByRole("alert")).toHaveText("Not sent. The outbox could not be written.");
   await expect(body(page)).toHaveValue(`Hello\n\n${SIGNATURE}`);
@@ -474,7 +474,7 @@ test("an email link opens an editor here, filled in only as far as is safe", asy
   await expect(chips(page)).toHaveCount(1);
   expect(await body(page).inputValue()).toMatch(/^Hello/);
   await expect(page.getByText("evil.example")).toHaveCount(0);
-  expect(await page.evaluate(() => window.__missovoDemo.opened)).toEqual([]);
+  expect(await page.evaluate(() => window.__opentelexDemo.opened)).toEqual([]);
 });
 
 test("sending never uses a version that was not on screen", async ({ page }) => {

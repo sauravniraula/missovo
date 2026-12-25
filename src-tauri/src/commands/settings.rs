@@ -1,4 +1,4 @@
-use missovo_core::MailAccess;
+use opentelex_core::MailAccess;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Runtime, State};
 
@@ -43,14 +43,14 @@ impl Default for AppSettings {
 }
 
 /// Unreadable settings count as unset, so a bad value cannot lock the user out.
-pub fn load(store: &dyn MailAccess) -> missovo_core::Result<AppSettings> {
+pub fn load(store: &dyn MailAccess) -> opentelex_core::Result<AppSettings> {
     let stored = store.setting(KEY)?;
     Ok(stored
         .and_then(|value| serde_json::from_value(value).ok())
         .unwrap_or_default())
 }
 
-fn save(store: &dyn MailAccess, settings: &AppSettings) -> missovo_core::Result<()> {
+fn save(store: &dyn MailAccess, settings: &AppSettings) -> opentelex_core::Result<()> {
     store.set_setting(KEY, &serde_json::to_value(settings)?)
 }
 

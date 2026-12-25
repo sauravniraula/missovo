@@ -5,8 +5,8 @@ import { runLastToast, useShell } from "../../lib/shell";
 import { setChecked, useThreads, visibleThreads } from "../../lib/threads";
 import { moveCursor, openNow, placeOf, runOnTargets, settleCursor, toggleRead, toggleStar } from "./targets";
 
-export const FOCUS_SEARCH = "missovo:search";
-export const SNOOZE_LIST = "missovo:snooze-list";
+export const FOCUS_SEARCH = "opentelex:search";
+export const SNOOZE_LIST = "opentelex:snooze-list";
 
 export const SHORTCUTS: { title: string; keys: [keys: string[], does: string][] }[] = [
   {
@@ -58,7 +58,7 @@ function focusSearch() {
   requestAnimationFrame(() => window.dispatchEvent(new Event(FOCUS_SEARCH)));
 }
 
-const toReader = (detail: string) => window.dispatchEvent(new CustomEvent("missovo:key", { detail }));
+const toReader = (detail: string) => window.dispatchEvent(new CustomEvent("opentelex:key", { detail }));
 
 function onKey(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing) return;

@@ -7,9 +7,9 @@ interface Extra { from?: object; to?: object[]; cc?: object[]; replyTo?: object[
 
 const reader = (page: Page) => page.getByRole("region", { name: "Conversation" });
 const frame = (page: Page) => reader(page).frameLocator("iframe.r-frame");
-const opened = (page: Page) => page.evaluate(() => window.__missovoDemo.opened);
+const opened = (page: Page) => page.evaluate(() => window.__opentelexDemo.opened);
 const calls = (page: Page, name: string) =>
-  page.evaluate((n) => window.__missovoDemo.calls.filter((c) => c.name === n).map((c) => c.args as any), name);
+  page.evaluate((n) => window.__opentelexDemo.calls.filter((c) => c.name === n).map((c) => c.args as any), name);
 const composed = (page: Page) =>
   page.evaluate(async () => (await import("/src/lib/app.ts" as string)).useApp.getState().composers.at(-1)?.draft as any);
 
@@ -120,7 +120,7 @@ test("opens a thread: latest expanded, older collapsed, marked read once", async
   // New mail refetches. What was opened and where it was scrolled stay put.
   const scroller = reader(page).locator(".r-scroll");
   await scroller.evaluate((el) => (el.scrollTop = 60));
-  await page.evaluate((threadId) => window.__missovoDemo.deliver({ threadId, subject: "Re: Homepage", text: "One more thing." }), id);
+  await page.evaluate((threadId) => window.__opentelexDemo.deliver({ threadId, subject: "Re: Homepage", text: "One more thing." }), id);
   await expect(messages).toHaveCount(4);
   await expect(messages.nth(3)).toContainText("One more thing.");
   await expect(messages.nth(0).getByRole("button").first()).toHaveAttribute("aria-expanded", "true");
@@ -148,7 +148,7 @@ test("header actions reach the core", async ({ page }) => {
 
 test("archive, snooze from the keyboard event, and not spam", async ({ page }) => {
   const id = await open(page, "Specimen book: pricing and paper");
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("missovo:key", { detail: "snooze" })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("opentelex:key", { detail: "snooze" })));
   await expect(page.getByRole("menu", { name: "Snooze until" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
@@ -167,7 +167,7 @@ test("reply all leaves out every address of mine and duplicates, and uses reply-
     to: [{ name: "Mara", email: "MARA@lindqvist.studio" }, { name: "Priya", email: "priya@norrsken-energy.se" }, { name: "", email: "mara+work@harborworks.org" }],
     cc: [{ name: "", email: "PRIYA@norrsken-energy.se" }, { name: "", email: "mara.lindqvist@gmail.com" }, { name: "Olle", email: "olle@vale.example" }, { name: "", email: "list@vale.example" }],
   }]);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("missovo:key", { detail: "replyAll" })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("opentelex:key", { detail: "replyAll" })));
   await expect.poll(() => composed(page)).toBeTruthy();
   const draft = await composed(page);
   expect(emails(draft.to)).toEqual(["list@vale.example", "priya@norrsken-energy.se"]);
@@ -201,7 +201,7 @@ test("unsent replies show in their conversation and open for editing", async ({ 
     // As a connected app would: one reply here, and one draft that belongs nowhere.
     await call("save_draft", { draft: { ...draft, subject: "Re: Homepage", body: "The second one, please.", inReplyTo: messages.at(-1).id } });
     await call("save_draft", { draft: { ...draft, subject: "Unrelated", body: "Something else", inReplyTo: null } });
-    window.__missovoDemo.deliver({ subject: "Something new", text: "Hello" });
+    window.__opentelexDemo.deliver({ subject: "Something new", text: "Hello" });
   }, id);
   const row = reader(page).locator(".r-draft");
   await expect(row).toHaveCount(1);
@@ -226,7 +226,7 @@ test("a reply never quotes text the reader did not show", async ({ page }) => {
 
 test("forward carries the message and its attachments", async ({ page }) => {
   await open(page, "Specimen book: pricing and paper");
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("missovo:key", { detail: "forward" })));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("opentelex:key", { detail: "forward" })));
   await expect.poll(() => composed(page)).toBeTruthy();
   const draft = await composed(page);
   expect(draft.subject).toBe("Fwd: Specimen book: pricing and paper");

@@ -1,4 +1,4 @@
-# Builds Missovo and publishes it as a GitHub release.
+# Builds Opentelex and publishes it as a GitHub release.
 #
 # Run it by hand on main: raise the version in Cargo.toml, add the notes as
 # docs/releases/<version>.md, merge, then Actions, Release, Run workflow.
@@ -69,16 +69,16 @@ jobs:
       # No build cache: it would hold the Google client secret.
       - name: Build
         env:
-          MISSOVO_GOOGLE_CLIENT_ID: ${{ secrets.MISSOVO_GOOGLE_CLIENT_ID }}
-          MISSOVO_GOOGLE_CLIENT_SECRET: ${{ secrets.MISSOVO_GOOGLE_CLIENT_SECRET }}
+          OPENTELEX_GOOGLE_CLIENT_ID: ${{ secrets.OPENTELEX_GOOGLE_CLIENT_ID }}
+          OPENTELEX_GOOGLE_CLIENT_SECRET: ${{ secrets.OPENTELEX_GOOGLE_CLIENT_SECRET }}
         run: |
-          test -n "$MISSOVO_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
+          test -n "$OPENTELEX_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
           npx --yes "$TAURI" build --target aarch64-apple-darwin --bundles app,dmg
       - name: Check
         run: |
           bundle=target/aarch64-apple-darwin/release/bundle
-          codesign --verify --deep --strict "$bundle/macos/Missovo.app"
-          lipo -archs "$bundle/macos/Missovo.app/Contents/MacOS/missovo" | grep -qx arm64
+          codesign --verify --deep --strict "$bundle/macos/Opentelex.app"
+          lipo -archs "$bundle/macos/Opentelex.app/Contents/MacOS/opentelex" | grep -qx arm64
           mkdir out && cp "$bundle"/dmg/*.dmg out/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -119,14 +119,20 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: Test
-        run: cargo test --workspace --exclude missovo-e2e
+        run: cargo test --workspace --exclude opentelex-e2e
       - name: Build
         env:
-          MISSOVO_GOOGLE_CLIENT_ID: ${{ secrets.MISSOVO_GOOGLE_CLIENT_ID }}
-          MISSOVO_GOOGLE_CLIENT_SECRET: ${{ secrets.MISSOVO_GOOGLE_CLIENT_SECRET }}
+          OPENTELEX_GOOGLE_CLIENT_ID: ${{ secrets.OPENTELEX_GOOGLE_CLIENT_ID }}
+          OPENTELEX_GOOGLE_CLIENT_SECRET: ${{ secrets.OPENTELEX_GOOGLE_CLIENT_SECRET }}
         run: |
-          test -n "$MISSOVO_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
-          npx --yes "$TAURI" build --bundles deb,appimage
+          test -n "$OPENTELEX_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
+          # Packaging downloads tools, which can fail for a moment. What is
+          # compiled already stays, so trying again is quick.
+          for wait in 20 60 0; do
+            npx --yes "$TAURI" build --bundles deb,appimage && exit 0
+            sleep "$wait"
+          done
+          exit 1
       - name: Install it, open it, close it
         run: |
           mkdir out screens
@@ -170,4 +176,4 @@ jobs:
           [ $# = 5 ] || { echo "::error::Expected 5 files, found $#"; exit 1; }
           sha256sum -- "$@" > SHA256SUMS
           gh release create "v$VERSION" "$@" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Missovo $VERSION" --notes-file "../docs/releases/$VERSION.md"
+            --title "Opentelex $VERSION" --notes-file "../docs/releases/$VERSION.md"

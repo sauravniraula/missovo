@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-const COPY_PREFIX: &str = "missovo-open-";
+const COPY_PREFIX: &str = "opentelex-open-";
 const KEEP_COPIES: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_NAME_BYTES: usize = 200;
 

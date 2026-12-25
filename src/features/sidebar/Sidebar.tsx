@@ -17,7 +17,7 @@ const ROLE_ICON: Record<FolderRole, LucideIcon> = {
 const ROLE_HUE: Record<FolderRole, string> = {
   inbox: "ink", sent: "green", drafts: "blue", archive: "purple", spam: "orange", trash: "red", other: "gray",
 };
-const OPEN_KEY = "missovo.sidebar.open";
+const OPEN_KEY = "opentelex.sidebar.open";
 
 function storedOpen(): number[] {
   try {

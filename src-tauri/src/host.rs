@@ -2,7 +2,7 @@
 //! keychain, a window or the user. See docs/MCP.md.
 //!
 //! The arguments come from an AI model that may have read hostile mail, so
-//! they are checked here again, whatever missovo-mcp did.
+//! they are checked here again, whatever opentelex-mcp did.
 
 use async_trait::async_trait;
 use std::collections::{BTreeSet, HashMap};
@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use missovo_core::MailAccess;
-use missovo_core::models::{AuthKind, Draft, ServerSettings, ThreadQuery};
-use missovo_core::store::Store;
-use missovo_mcp::{AppHost, ConnectRequest, ConnectedApp, McpPermissions};
+use opentelex_core::MailAccess;
+use opentelex_core::models::{AuthKind, Draft, ServerSettings, ThreadQuery};
+use opentelex_core::store::Store;
+use opentelex_mcp::{AppHost, ConnectRequest, ConnectedApp, McpPermissions};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -40,7 +40,7 @@ const MAX_RECIPIENTS: usize = 20;
 const MAX_SIGNATURE: usize = 1_000;
 const MAX_DISPLAY_NAME: usize = 200;
 const MAX_APP_NAME: usize = 60;
-/// Domains `missovo_auth::detect` answers for without asking anybody.
+/// Domains `opentelex_auth::detect` answers for without asking anybody.
 const KNOWN_DOMAINS: &[&str] = &[
     "gmail.com",
     "googlemail.com",
@@ -112,7 +112,7 @@ impl<R: Runtime> Caller<R> {
             "update_account" => update_account(self, parse(args)?).await,
             "remove_account" => remove_account(self, parse(args)?).await,
             "update_settings" => update_settings(self, parse(args)?).await,
-            "open_in_missovo" => open_in_missovo(self, parse(args)?).await,
+            "open_in_opentelex" => open_in_opentelex(self, parse(args)?).await,
             _ => Err("The app does not know this request.".into()),
         }
     }
@@ -360,12 +360,12 @@ async fn attach_files<R: Runtime>(caller: &Caller<R>, args: AttachFiles) -> Repl
     Ok(json!({ "draftId": saved.id, "attachedFiles": saved.attachments.len() }))
 }
 
-fn invalid(message: impl Into<String>) -> missovo_core::Error {
-    missovo_core::Error::Invalid(message.into())
+fn invalid(message: impl Into<String>) -> opentelex_core::Error {
+    opentelex_core::Error::Invalid(message.into())
 }
 
 /// A draft that is waiting to go out must not change or be sent again.
-fn free_draft(store: &Store, id: i64) -> missovo_core::Result<Draft> {
+fn free_draft(store: &Store, id: i64) -> opentelex_core::Result<Draft> {
     if store.outbox()?.iter().any(|item| item.draft.id == id) {
         return Err(invalid(
             "This message is already in the outbox. Cancel sending it first.",
@@ -677,7 +677,7 @@ async fn reauthenticate_account<R: Runtime>(caller: &Caller<R>, args: AccountId)
         _ => return Err("This account cannot sign in through the browser.".into()),
     };
     if !can_sign_in(&state, provider).await? {
-        return Err("This copy of Missovo cannot sign in to that provider.".into());
+        return Err("This copy of Opentelex cannot sign in to that provider.".into());
     }
     sign_in(caller, provider, account.email, account.display_name)
 }
@@ -890,7 +890,7 @@ enum SettingsTab {
     General,
 }
 
-/// Pages of Missovo only. There is no field for an address to open.
+/// Pages of Opentelex only. There is no field for an address to open.
 #[derive(Deserialize)]
 #[serde(
     tag = "what",
@@ -898,25 +898,25 @@ enum SettingsTab {
     rename_all_fields = "camelCase",
     deny_unknown_fields
 )]
-enum OpenInMissovo {
+enum OpenInOpentelex {
     Thread { thread_id: i64 },
     Draft { draft_id: i64 },
     View { query: ThreadQuery },
     Settings { tab: SettingsTab },
 }
 
-async fn open_in_missovo<R: Runtime>(caller: &Caller<R>, args: OpenInMissovo) -> Reply<Value> {
+async fn open_in_opentelex<R: Runtime>(caller: &Caller<R>, args: OpenInOpentelex) -> Reply<Value> {
     let state = caller.state();
     let target = match args {
-        OpenInMissovo::Thread { thread_id } => {
+        OpenInOpentelex::Thread { thread_id } => {
             state.store(move |store| store.thread(thread_id)).await?;
             UiOpen::Thread { thread_id }
         }
-        OpenInMissovo::Draft { draft_id } => {
+        OpenInOpentelex::Draft { draft_id } => {
             state.store(move |store| store.draft(draft_id)).await?;
             UiOpen::Draft { draft_id }
         }
-        OpenInMissovo::View { query } => {
+        OpenInOpentelex::View { query } => {
             // The same check the list makes, so a bad search fails here.
             let probe = ThreadQuery {
                 cursor: None,
@@ -930,7 +930,7 @@ async fn open_in_missovo<R: Runtime>(caller: &Caller<R>, args: OpenInMissovo) ->
             state.store(move |store| store.threads(&probe)).await?;
             UiOpen::View { query }
         }
-        OpenInMissovo::Settings { tab } => UiOpen::Settings { tab },
+        OpenInOpentelex::Settings { tab } => UiOpen::Settings { tab },
     };
     caller.show(target)?;
     Ok(json!({ "status": "shown" }))
@@ -945,7 +945,7 @@ mod tests {
         use std::task::{Context, Poll, Waker};
         for domain in KNOWN_DOMAINS {
             let email = format!("a@{domain}");
-            let detect = std::pin::pin!(missovo_auth::detect(&email));
+            let detect = std::pin::pin!(opentelex_auth::detect(&email));
             // An answer at the first poll cannot have come from the network.
             let first = detect.poll(&mut Context::from_waker(Waker::noop()));
             assert!(matches!(first, Poll::Ready(Ok(_))), "{domain}");

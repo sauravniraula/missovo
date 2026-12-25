@@ -231,7 +231,7 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
       {first && step === "address" && (
         <div className="onboarding-intro">
           <img src={icon} width={104} height={104} alt="" />
-          <h1>Missovo</h1>
+          <h1>Opentelex</h1>
           <p>All your mail in one calm place, kept on your own computer.</p>
         </div>
       )}
@@ -312,7 +312,7 @@ export function AddAccount({ first, onDone }: { first: boolean; onDone: () => vo
       {found && provider && step === "browser" && (
         <div className="onboarding-form">
           <div className="onboarding-text">
-            <p>{COMPANY[provider]}'s sign-in page opens in your browser. Missovo gets access to your mail and never sees your password.</p>
+            <p>{COMPANY[provider]}'s sign-in page opens in your browser. Opentelex gets access to your mail and never sees your password.</p>
             {note}
           </div>
           {error && (

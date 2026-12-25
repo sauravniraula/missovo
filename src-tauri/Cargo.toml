@@ -1,20 +1,20 @@
 [package]
-name = "missovo"
+name = "opentelex"
 version.workspace = true
 edition.workspace = true
-default-run = "missovo"
+default-run = "opentelex"
 
 [lib]
-name = "missovo_app"
+name = "opentelex_app"
 
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
-missovo-auth = { version = "0.1.0", path = "../crates/missovo-auth" }
-missovo-core = { version = "0.1.0", path = "../crates/missovo-core" }
-missovo-mcp = { version = "0.1.0", path = "../crates/missovo-mcp" }
-missovo-smtp = { version = "0.1.0", path = "../crates/missovo-smtp" }
-missovo-sync = { version = "0.1.0", path = "../crates/missovo-sync" }
+opentelex-auth = { version = "0.1.0", path = "../crates/opentelex-auth" }
+opentelex-core = { version = "0.1.0", path = "../crates/opentelex-core" }
+opentelex-mcp = { version = "0.1.0", path = "../crates/opentelex-mcp" }
+opentelex-smtp = { version = "0.1.0", path = "../crates/opentelex-smtp" }
+opentelex-sync = { version = "0.1.0", path = "../crates/opentelex-sync" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tauri = { version = "2.13.1", features = [] }

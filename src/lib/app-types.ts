@@ -87,5 +87,5 @@ export interface AppState {
 // api.ts exports: `call(name, args)`, `on(event, handler): () => void`.
 //
 // The reader handles the keys r, a and f. It listens for
-// window CustomEvent("missovo:key", { detail: "reply" | "replyAll" | "forward" | "snooze" }),
+// window CustomEvent("opentelex:key", { detail: "reply" | "replyAll" | "forward" | "snooze" }),
 // dispatched by the shell's keyboard map.

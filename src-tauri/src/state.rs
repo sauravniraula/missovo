@@ -4,11 +4,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use missovo_auth::{Auth, Keychain};
-use missovo_core::Secrets;
-use missovo_core::store::Store;
-use missovo_mcp::McpServer;
-use missovo_sync::{Engine, Event};
+use opentelex_auth::{Auth, Keychain};
+use opentelex_core::Secrets;
+use opentelex_core::store::Store;
+use opentelex_mcp::McpServer;
+use opentelex_sync::{Engine, Event};
 use tauri::{AppHandle, Emitter, Runtime};
 use tokio::sync::Mutex;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -43,7 +43,7 @@ impl AppState {
         app: &AppHandle<R>,
         database: &Path,
         secrets: Arc<dyn Secrets>,
-    ) -> missovo_core::Result<(Self, UnboundedReceiver<Event>)> {
+    ) -> opentelex_core::Result<(Self, UnboundedReceiver<Event>)> {
         let store = Arc::new(Store::open(database)?);
         let auth = Auth::new(store.clone(), secrets);
         let (events, receiver) = unbounded_channel();
@@ -79,7 +79,7 @@ impl AppState {
     pub async fn store<T, F>(&self, work: F) -> Reply<T>
     where
         T: Send + 'static,
-        F: FnOnce(&Store) -> missovo_core::Result<T> + Send + 'static,
+        F: FnOnce(&Store) -> opentelex_core::Result<T> + Send + 'static,
     {
         let store = self.store.clone();
         blocking(move || work(&store)).await
@@ -89,7 +89,7 @@ impl AppState {
     pub async fn auth<T, F>(&self, work: F) -> Reply<T>
     where
         T: Send + 'static,
-        F: FnOnce(&Auth) -> missovo_core::Result<T> + Send + 'static,
+        F: FnOnce(&Auth) -> opentelex_core::Result<T> + Send + 'static,
     {
         let auth = self.auth.clone();
         blocking(move || work(&auth)).await
@@ -137,7 +137,7 @@ where
 /// The OS keychain. Debug builds can use a plain file for automated runs.
 pub fn secrets() -> Arc<dyn Secrets> {
     #[cfg(debug_assertions)]
-    if let Some(path) = std::env::var_os("MISSOVO_INSECURE_FILE_SECRETS") {
+    if let Some(path) = std::env::var_os("OPENTELEX_INSECURE_FILE_SECRETS") {
         tracing::warn!("secrets are kept in a plain file, not in the keychain");
         return Arc::new(crate::file_secrets::FileSecrets::new(path.into()));
     }
