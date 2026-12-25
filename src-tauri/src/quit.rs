@@ -1,6 +1,6 @@
 //! Quitting waits a moment for open editors to store what was typed last.
 //!
-//! The menu or the system asks, the interface saves and answers with
+//! The menu, the window or the system asks, the interface saves and answers with
 //! `finish_quit`. A page that does not answer cannot keep the app open.
 
 use std::sync::Mutex;

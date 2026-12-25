@@ -67,12 +67,13 @@ pub fn run() {
             if let WindowEvent::ThemeChanged(theme) = event {
                 window::set_background(window.app_handle(), *theme);
             }
-            // On macOS the app keeps running, and syncing, without its window.
-            if cfg!(target_os = "macos")
-                && let WindowEvent::CloseRequested { api, .. } = event
-            {
+            if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if window.is_fullscreen().unwrap_or(false) {
+                // On macOS the app keeps running, and syncing, without its
+                // window. Elsewhere this quits it, once drafts are saved.
+                if !cfg!(target_os = "macos") {
+                    quit::request(window.app_handle());
+                } else if window.is_fullscreen().unwrap_or(false) {
                     // Hiding a full screen window leaves a black screen behind.
                     let _ = window.set_fullscreen(false);
                 } else {
