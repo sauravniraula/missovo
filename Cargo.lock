@@ -3499,6 +3499,7 @@ dependencies = [
  "opentelex-core",
  "opentelex-mime",
  "opentelex-smtp",
+ "rusqlite",
  "rustls-platform-verifier",
  "serde_json",
  "tempfile",

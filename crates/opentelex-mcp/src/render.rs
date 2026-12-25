@@ -114,6 +114,37 @@ pub fn date(seconds: i64) -> String {
     }
 }
 
+/// Only the day, where the user is.
+pub fn day(seconds: i64) -> String {
+    match Timestamp::from_second(seconds) {
+        Ok(t) => TimeZone::system().to_datetime(t).date().to_string(),
+        Err(_) => "unknown".into(),
+    }
+}
+
+/// [`line`], with the end cut off where it is longer than `max` characters.
+pub fn short(text: &str, max: usize) -> String {
+    let mut text = line(text);
+    if let Some((end, _)) = text.char_indices().nth(max) {
+        text.truncate(end);
+        text.push('…');
+    }
+    text
+}
+
+/// With a comma between the thousands, so that a large one is not misread.
+pub fn number(n: i64) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && c != '-' && (digits.len() - i).is_multiple_of(3) && !out.ends_with('-') {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
 pub fn now() -> i64 {
     Timestamp::now().as_second()
 }
@@ -163,6 +194,15 @@ mod tests {
             1_766_500_000
         );
         assert_eq!(date(i64::MAX), "unknown");
+        assert!(text.starts_with(&day(1_766_500_000)));
+        assert_eq!(
+            [0, 999, 1_000, 19_800, 1_234_567].map(number),
+            ["0", "999", "1,000", "19,800", "1,234,567"]
+        );
+        assert_eq!(
+            (short("a\nbé", 3), short("a bé", 4)),
+            ("a b…".into(), "a bé".into())
+        );
         assert_eq!(
             [size(0), size(1_499), size(2_340_000)],
             ["0 B", "1 KB", "2.3 MB"]

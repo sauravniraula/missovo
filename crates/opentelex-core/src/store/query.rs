@@ -42,12 +42,33 @@ fn parse_cursor(cursor: &str) -> Result<(i64, i64)> {
         .ok_or_else(|| Error::Invalid("Unknown page".into()))
 }
 
-/// SQL and its arguments for a page of `limit` threads, newest first.
-fn list_sql(
-    query: &ThreadQuery,
-    search: &search::Search,
-    limit: u32,
-) -> Result<(String, Vec<Value>)> {
+/// The message that says who a conversation is from: the latest one received,
+/// or the latest of all when only the user wrote. `i` is a row of thread_index.
+pub(super) const SENDER: &str = "(SELECT s.id FROM contents s WHERE s.thread_id = i.thread_id
+      ORDER BY s.outgoing, s.date DESC, s.id DESC LIMIT 1)";
+
+/// Everything received in the conversation went to a list. One message without
+/// those headers, or not looked at yet, is enough to say no.
+pub(super) const IS_BULK: &str = "(EXISTS (SELECT 1 FROM contents b WHERE b.thread_id = i.thread_id AND b.outgoing = 0)
+      AND NOT EXISTS (SELECT 1 FROM contents b WHERE b.thread_id = i.thread_id AND b.outgoing = 0 AND b.bulk IS NOT 1))";
+
+/// The conversations a query asks for, each once: `FROM {from} WHERE 1{filter}`,
+/// where `i` is the row of thread_index.
+pub(super) struct Matching {
+    pub from: String,
+    pub filter: String,
+    pub args: Vec<Value>,
+}
+
+/// None when nothing can match.
+pub(super) fn matching(query: &ThreadQuery) -> Result<Option<Matching>> {
+    let search = search::parse(query.search.as_deref().unwrap_or_default());
+    // Also reports a bad cursor.
+    let matching = conditions(query, &search)?;
+    Ok((!search.nothing).then_some(matching))
+}
+
+fn conditions(query: &ThreadQuery, search: &search::Search) -> Result<Matching> {
     let mut args: Vec<Value> = Vec::new();
     let mut arg = |value: Value| {
         args.push(value);
@@ -64,7 +85,7 @@ fn list_sql(
     if let Some(day) = &search.after {
         message += &format!(" AND c.date >= unixepoch({}, 'utc')", arg(text(day)));
     }
-    if search.attachment {
+    if search.attachment == Some(true) {
         message += " AND c.has_attachments = 1";
     }
 
@@ -83,14 +104,29 @@ fn list_sql(
             " AND EXISTS (SELECT 1 FROM contents c WHERE c.thread_id = i.thread_id{message})"
         );
     }
-    if let Some(day) = &search.after {
-        // No older thread can hold such a message.
+    // From here on, conditions on the conversation as a whole.
+    if let Some(fts) = &search.excluded {
+        filter += &format!(
+            " AND i.thread_id NOT IN (
+                 SELECT c.thread_id FROM fts CROSS JOIN contents c INDEXED BY contents_search ON c.id = fts.rowid
+                 WHERE fts MATCH {})",
+            arg(text(fts))
+        );
+    }
+    // No older thread can hold a message from after that day.
+    for day in search.after.iter().chain(&search.latest_after) {
         filter += &format!(" AND i.date >= unixepoch({}, 'utc')", arg(text(day)));
     }
-    filter += &format!(
-        " AND i.bucket = {}",
-        arg(query.folder_id.unwrap_or(view_bucket(query.view)).into())
-    );
+    if let Some(day) = &search.latest_before {
+        filter += &format!(" AND i.date < unixepoch({}, 'utc')", arg(text(day)));
+    }
+    if let Some(day) = &search.oldest_after {
+        filter += &format!(
+            " AND NOT EXISTS (SELECT 1 FROM contents c WHERE c.thread_id = i.thread_id AND c.date < unixepoch({}, 'utc'))",
+            arg(text(day))
+        );
+    }
+    filter += &format!(" AND i.bucket = {}", arg(bucket(query).into()));
     if let Some(account) = query.account_id {
         filter += &format!(" AND i.account_id = {}", arg(account.into()));
     }
@@ -103,8 +139,33 @@ fn list_sql(
     if search.unread == Some(false) {
         filter += " AND i.unread = 0";
     }
-    if search.starred {
-        filter += " AND (SELECT s.starred FROM threads s WHERE s.id = i.thread_id)";
+    let thread = |column: &str, yes: bool| {
+        format!(
+            " AND {}(SELECT s.{column} FROM threads s WHERE s.id = i.thread_id)",
+            if yes { "" } else { "NOT " }
+        )
+    };
+    if let Some(yes) = search.starred {
+        filter += &thread("starred", yes);
+    }
+    if search.attachment == Some(false) {
+        filter += &thread("has_attachments", false);
+    }
+    if let Some(yes) = search.bulk {
+        filter += &format!(" AND {}{IS_BULK}", if yes { "" } else { "NOT " });
+    }
+    if !query.senders.is_empty() {
+        let list: Vec<String> = query
+            .senders
+            .iter()
+            .map(|s| arg(Value::Text(s.trim().to_ascii_lowercase())))
+            .collect();
+        let list = list.join(", ");
+        filter += &format!(
+            " AND EXISTS (SELECT 1 FROM contents k WHERE k.id = {SENDER}
+                 AND (lower(k.from_email) IN ({list})
+                      OR lower(substr(k.from_email, instr(k.from_email, '@') + 1)) IN ({list})))"
+        );
     }
     if let Some(cursor) = &query.cursor {
         let (date, id) = parse_cursor(cursor)?;
@@ -114,13 +175,40 @@ fn list_sql(
             arg(id.into())
         );
     }
-    let sql = format!(
-        "SELECT {SUMMARY_COLUMNS} FROM (
-             SELECT i.thread_id FROM {from} WHERE 1{filter}
-             ORDER BY i.date DESC, i.thread_id DESC LIMIT {limit}
-         ) page CROSS JOIN threads t ON t.id = page.thread_id"
-    );
-    Ok((sql, args))
+    Ok(Matching { from, filter, args })
+}
+
+pub(super) fn bucket(query: &ThreadQuery) -> i64 {
+    query.folder_id.unwrap_or(view_bucket(query.view))
+}
+
+/// The ids of a page of `limit` threads, newest first.
+pub(super) fn page_sql(matching: &Matching, limit: u32) -> String {
+    let Matching { from, filter, .. } = matching;
+    format!(
+        "SELECT i.thread_id FROM {from} WHERE 1{filter}
+         ORDER BY i.date DESC, i.thread_id DESC LIMIT {limit}"
+    )
+}
+
+/// SQL for a page of `limit` threads, newest first.
+fn list_sql(matching: &Matching, limit: u32) -> String {
+    format!(
+        "SELECT {SUMMARY_COLUMNS} FROM ({}) page CROSS JOIN threads t ON t.id = page.thread_id",
+        page_sql(matching, limit)
+    )
+}
+
+/// Cuts the extra row off a page and says where the next one starts.
+pub(super) fn next_cursor<T>(
+    items: &mut Vec<T>,
+    limit: u32,
+    place: impl Fn(&T) -> (i64, i64),
+) -> Option<String> {
+    let more = items.len() > limit as usize;
+    items.truncate(limit as usize);
+    let (date, id) = place(items.last().filter(|_| more)?);
+    Some(format!("{date}.{id}"))
 }
 
 const MESSAGE_SQL: &str = "
@@ -186,33 +274,27 @@ fn attachment_row(row: &Row) -> rusqlite::Result<Attachment> {
 
 impl Store {
     pub(super) fn list_threads(&self, query: &ThreadQuery) -> Result<ThreadPage> {
-        let search = search::parse(query.search.as_deref().unwrap_or_default());
         let limit = if query.limit == 0 {
             DEFAULT_LIMIT
         } else {
             query.limit.min(MAX_LIMIT)
         };
-        // One extra row tells whether there is a next page.
-        let (sql, args) = list_sql(query, &search, limit + 1)?;
-        if search.nothing {
+        let Some(matching) = matching(query)? else {
             return Ok(ThreadPage {
                 items: Vec::new(),
                 next_cursor: None,
             });
-        }
+        };
+        // One extra row tells whether there is a next page.
+        let sql = list_sql(&matching, limit + 1);
         let mut items: Vec<ThreadSummary> = self.read(|c| {
             Ok(c.prepare_cached(&sql)?
-                .query_map(params_from_iter(args), summary_row)?
+                .query_map(params_from_iter(matching.args), summary_row)?
                 .collect::<rusqlite::Result<_>>()?)
         })?;
         // The page was picked in this order; a join does not promise to keep it.
         items.sort_by_key(|t| std::cmp::Reverse((t.date, t.id)));
-        let more = items.len() > limit as usize;
-        items.truncate(limit as usize);
-        let next_cursor = items
-            .last()
-            .filter(|_| more)
-            .map(|t| format!("{}.{}", t.date, t.id));
+        let next_cursor = next_cursor(&mut items, limit, |t| (t.date, t.id));
         Ok(ThreadPage { items, next_cursor })
     }
 
@@ -336,8 +418,8 @@ mod tests {
     use super::*;
 
     fn plan(store: &Store, query: &ThreadQuery) -> String {
-        let search = search::parse(query.search.as_deref().unwrap_or_default());
-        let (sql, args) = list_sql(query, &search, 51).unwrap();
+        let matching = matching(query).unwrap().unwrap();
+        let (sql, args) = (list_sql(&matching, 51), matching.args);
         store
             .read(|c| {
                 let mut stmt = c.prepare(&format!("EXPLAIN QUERY PLAN {sql}"))?;
@@ -370,6 +452,10 @@ mod tests {
             },
             ThreadQuery {
                 search: Some("has:attachment after:2024-01-01".into()),
+                ..plain.clone()
+            },
+            ThreadQuery {
+                search: Some("is:bulk -is:starred latest_before:2024-01-01".into()),
                 ..plain.clone()
             },
         ] {

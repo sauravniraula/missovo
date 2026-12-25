@@ -5,6 +5,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use opentelex_core::models::*;
+use opentelex_core::store::{
+    BatchApplied, BatchPreview, BatchStatus, BatchUndone, BulkAction, GroupBy, Include,
+    MailSummary, ThreadLine,
+};
 use opentelex_core::{Error, MailAccess, Result};
 use opentelex_mcp::Mailbox;
 use serde_json::Value;
@@ -246,6 +250,36 @@ impl Mailbox for Fake {
         unimplemented!()
     }
     fn update_account(&self, _: i64, _: &str, _: &str, _: &str) -> Result<Account> {
+        unimplemented!()
+    }
+    fn count_threads(&self, _: &ThreadQuery) -> Result<i64> {
+        Ok(self.0.lock().unwrap().threads.len() as i64)
+    }
+    fn thread_lines(&self, _: &ThreadQuery) -> Result<(Vec<ThreadLine>, Option<String>)> {
+        unimplemented!()
+    }
+    fn summarize(&self, _: &ThreadQuery, _: GroupBy) -> Result<MailSummary> {
+        unimplemented!()
+    }
+    fn preview_batch(
+        &self,
+        _: &ThreadQuery,
+        _: BulkAction,
+        _: Include,
+        _: i64,
+    ) -> Result<BatchPreview> {
+        unimplemented!()
+    }
+    fn apply_batch(&self, _: &str, _: i64) -> Result<BatchApplied> {
+        unimplemented!()
+    }
+    fn undo_batch(&self, _: &str) -> Result<BatchUndone> {
+        unimplemented!()
+    }
+    fn batch_status(&self, _: &str) -> Result<BatchStatus> {
+        unimplemented!()
+    }
+    fn recent_batches(&self, _: u32) -> Result<Vec<BatchStatus>> {
         unimplemented!()
     }
 }

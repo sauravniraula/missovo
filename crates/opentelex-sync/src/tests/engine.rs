@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use opentelex_core::models::*;
-use opentelex_core::store::Store;
+use opentelex_core::store::{BulkAction, Include, Store};
 use opentelex_core::{Credential, MailAccess};
 
 use super::fake::{FULL, Fake, FakeSmtp, Fault, mail};
@@ -1196,5 +1196,174 @@ async fn a_missing_folder_is_created_for_an_action() {
         wait("the folder", 5, || rig.subjects(id, path) == [subject]).await;
     }
     assert!(fake.lock().mail("INBOX").is_empty());
+    rig.stop().await;
+}
+
+// Changes to many conversations
+
+fn batch(rig: &Rig, action: BulkAction) -> String {
+    let query = ThreadQuery {
+        search: Some("from:ann".into()),
+        ..Default::default()
+    };
+    let now = crate::session::unix_now();
+    let preview = rig
+        .store
+        .preview_batch(&query, action, Include::default(), now)
+        .unwrap();
+    let id = preview.id.unwrap();
+    rig.store.apply_batch(&id, now).unwrap();
+    id
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_large_batch_fails_and_recovers_in_portions() {
+    let (fake, _smtp, mut rig, id) = synced(FULL, |w| {
+        for n in 1..=1000 {
+            w.put("INBOX", mail(&format!("m{n}"), &format!("Mail {n}")), &[]);
+        }
+        w.fault("UID MOVE 1:250 ", Fault::Say("NO [CANNOT] not these"), 1);
+        w.fault(
+            "UID MOVE 251:500 ",
+            Fault::Say("NO [UNAVAILABLE] too many requests"),
+            1,
+        );
+        // Done, but the connection breaks before it says so.
+        w.fault("UID MOVE 501:750 ", Fault::DropAfter, 1);
+    })
+    .await;
+    let batch = batch(&rig, BulkAction::Trash);
+    let status = || rig.store.batch_status(&batch).unwrap();
+    assert_eq!((status().waiting, status().synced), (1000, 0));
+    rig.engine().wake();
+    wait("the refusal", 10, || status().failed == 250).await;
+    assert_eq!(status().failures[0].error, "not these");
+    wait("the rest", 60, || {
+        let now = status();
+        // At no time is more confirmed than the server has.
+        assert!(now.synced as usize <= fake.lock().mail("Trash").len());
+        now.waiting == 0
+    })
+    .await;
+    let now = status();
+    assert_eq!((now.synced, now.failed, now.gone), (750, 250, 0));
+    assert_eq!(fake.lock().mail("Trash").len(), 750, "none twice");
+    assert_eq!(fake.lock().mail("INBOX").len(), 250);
+    assert_eq!(rig.threads(id, "INBOX").len(), 250);
+
+    let undone = rig.store.undo_batch(&batch).unwrap();
+    assert_eq!((undone.messages, undone.left), (750, 250));
+    rig.engine().wake();
+    wait("undo", 30, || status().waiting == 0).await;
+    assert_eq!((status().synced, status().failed), (1000, 0));
+    assert!(fake.lock().mail("Trash").is_empty());
+    assert_eq!(fake.lock().mail("INBOX").len(), 1000);
+    assert_eq!(rig.threads(id, "INBOX").len(), 1000);
+    assert!(rig.announced().is_empty(), "nothing of it is new mail");
+    rig.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_batch_on_gmail_returns_to_the_inbox() {
+    let caps = format!("{FULL} X-GM-EXT-1");
+    let (fake, _smtp, mut rig, id) = synced(&caps, |w| {
+        w.boxes.remove("Archive");
+        w.boxes.remove("Trash");
+        w.add_box("[Gmail]/All Mail", "\\All");
+        w.add_box("[Gmail]/Trash", "\\Trash");
+        for n in 1..=3 {
+            let raw = mail(&format!("m{n}"), &format!("Mail {n}"));
+            w.put("INBOX", raw.clone(), &[]);
+            let uid = w.put("[Gmail]/All Mail", raw, &[]);
+            let all = w.boxes.get_mut("[Gmail]/All Mail").unwrap();
+            all.mail.get_mut(&uid).unwrap().labels = vec!["\\Inbox"];
+        }
+    })
+    .await;
+    for action in [BulkAction::Read, BulkAction::Trash] {
+        let batch = batch(&rig, action);
+        let status = || rig.store.batch_status(&batch).unwrap();
+        rig.engine().wake();
+        wait("the change", 10, || status().synced == 3).await;
+        let seen = |w: &super::fake::World| {
+            let mail = w.mail("INBOX").values();
+            mail.filter(|m| m.flags.contains("\\Seen")).count()
+        };
+        match action {
+            BulkAction::Read => assert_eq!(seen(&fake.lock()), 3),
+            _ => assert_eq!(fake.lock().mail("[Gmail]/Trash").len(), 3),
+        }
+        assert_eq!(rig.store.undo_batch(&batch).unwrap().messages, 3);
+        rig.engine().wake();
+        wait("undo", 10, || status().synced == 3).await;
+        assert_eq!(fake.lock().mail("INBOX").len(), 3);
+        assert_eq!(seen(&fake.lock()), 0);
+        assert_eq!(rig.threads(id, "INBOX").len(), 3);
+    }
+    rig.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn headers_of_older_mail_are_fetched_later() {
+    let letter = |n: usize| {
+        let mut raw = b"List-Id: <news.example.org>\r\n".to_vec();
+        raw.extend(mail(&format!("m{n}"), &format!("Mail {n}")));
+        raw
+    };
+    let (fake, _smtp, mut rig, _) = synced(FULL, |w| {
+        for n in 1..=700 {
+            let raw = if n % 2 == 0 {
+                letter(n)
+            } else {
+                mail(&format!("m{n}"), &format!("Mail {n}"))
+            };
+            w.put("INBOX", raw, &[]);
+        }
+        w.put("Archive", letter(1000), &["\\Seen"]);
+    })
+    .await;
+    let store = rig.store.clone();
+    let bulk = || {
+        let query = ThreadQuery {
+            view: View::All,
+            search: Some("is:bulk".into()),
+            ..Default::default()
+        };
+        store.count_threads(&query).unwrap()
+    };
+    let asked = || fake.lock().count("HEADER.FIELDS (LIST-");
+    assert_eq!((bulk(), asked()), (351, 0), "new mail needs no asking");
+
+    // As an earlier version has left it.
+    rig.engine.take().unwrap().stop().await;
+    let sql = rusqlite::Connection::open(rig.dir.path().join("opentelex.db")).unwrap();
+    sql.execute("UPDATE contents SET bulk = NULL", []).unwrap();
+    assert_eq!(bulk(), 0);
+    let bodies = fake.lock().count("BODY.PEEK[]");
+    let (flags, stores) = (fake.lock().mail("INBOX")[&2].flags.clone(), "UID STORE");
+    // Interrupted once, and partly refused the next time.
+    fake.lock().fault("HEADER.FIELDS (LIST-", Fault::Cut, 1);
+    fake.lock().fault(
+        "HEADER.FIELDS (LIST-",
+        Fault::Half("NO [LIMIT] slow down"),
+        1,
+    );
+    rig.timing.full_scan = std::time::Duration::from_millis(400);
+    rig.start();
+    wait("the headers", 20, || bulk() == 351).await;
+    pause(1000).await;
+    let count = asked();
+    pause(1000).await;
+    assert_eq!(asked(), count, "and then never again");
+    {
+        let world = fake.lock();
+        assert_eq!(
+            world.count("BODY.PEEK[]"),
+            bodies,
+            "nothing is downloaded again"
+        );
+        assert_eq!(world.count(stores), 0);
+        assert_eq!(world.mail("INBOX")[&2].flags, flags);
+    }
     rig.stop().await;
 }

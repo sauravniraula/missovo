@@ -3,6 +3,7 @@
 mod actions;
 mod attachments;
 mod basics;
+mod bulk;
 mod convergence;
 mod copies;
 mod drafts;

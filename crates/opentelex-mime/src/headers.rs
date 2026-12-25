@@ -347,6 +347,18 @@ impl Headers {
             .map_or(0, |date| date.to_timestamp())
     }
 
+    /// Whether it says that it went to a list or to many people.
+    pub fn bulk(&self) -> bool {
+        let precedence = self.text("precedence").unwrap_or_default();
+        ["list-unsubscribe", "list-id"]
+            .iter()
+            .any(|name| self.all(name).any(|value| !value.trim_ascii().is_empty()))
+            || matches!(
+                precedence.to_ascii_lowercase().as_str(),
+                "bulk" | "list" | "junk"
+            )
+    }
+
     /// The best List-Unsubscribe target: https, then http, then mailto.
     pub fn unsubscribe(&self) -> Option<String> {
         let mut found: Vec<(usize, String)> = Vec::new();

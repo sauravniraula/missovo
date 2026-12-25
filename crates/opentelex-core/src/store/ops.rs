@@ -9,9 +9,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use super::threads::{self, Changes, Copy, Entry};
-use super::{OpKind, PendingOp, Store, now};
+use super::{OpKind, PendingOp, Store, bulk, now};
 use crate::models::*;
 use crate::{Error, Result};
+
+/// Messages in one op, so that naming them always fits into one command. Each
+/// op then succeeds or fails as a whole, and a slow or strict server gets
+/// thousands of changes in portions that are retried on their own.
+const MAX_OP: usize = 250;
 
 /// Brings the queue in line with the current state of these messages.
 pub(super) fn reconcile(tx: &Transaction, messages: impl IntoIterator<Item = i64>) -> Result<()> {
@@ -87,12 +92,14 @@ pub(super) fn reconcile(tx: &Transaction, messages: impl IntoIterator<Item = i64
             } => (folder, "flags", seen, flagged, None),
             Job::Move { from, to } => (from, "move", None, None, Some(to)),
         };
-        tx.prepare_cached(
-            "INSERT INTO ops (account_id, kind, seen, flagged, to_folder)
-             SELECT account_id, ?2, ?3, ?4, ?5 FROM folders WHERE id = ?1",
-        )?
-        .execute(params![folder, kind, seen, flagged, to])?;
-        assign(tx, tx.last_insert_rowid(), &messages)?;
+        for messages in messages.chunks(MAX_OP) {
+            tx.prepare_cached(
+                "INSERT INTO ops (account_id, kind, seen, flagged, to_folder)
+                 SELECT account_id, ?2, ?3, ?4, ?5 FROM folders WHERE id = ?1",
+            )?
+            .execute(params![folder, kind, seen, flagged, to])?;
+            assign(tx, tx.last_insert_rowid(), messages)?;
+        }
     }
     drop_empty(tx)
 }
@@ -274,6 +281,7 @@ impl Store {
                 return Ok(());
             }
             let Some((op, messages)) = op_with_messages(tx, id)? else { return Ok(()) };
+            bulk::note_failure(tx, op.to, op.seen, &messages, error)?;
             tx.execute("DELETE FROM ops WHERE id = ?1", [id])?;
             let mut changes = Changes::default();
             for message in messages {
@@ -466,7 +474,11 @@ fn hand_out(
     Ok(())
 }
 
-fn role_folder(tx: &Transaction, account_id: i64, role: FolderRole) -> Result<Option<i64>> {
+pub(super) fn role_folder(
+    tx: &Transaction,
+    account_id: i64,
+    role: FolderRole,
+) -> Result<Option<i64>> {
     Ok(tx
         .prepare_cached(
             "SELECT id FROM folders WHERE account_id = ?1 AND role = ?2 ORDER BY id LIMIT 1",
@@ -487,7 +499,7 @@ fn required_folder(tx: &Transaction, account_id: i64, role: FolderRole) -> Resul
     })
 }
 
-fn act(
+pub(super) fn act(
     tx: &Transaction,
     thread: i64,
     account: i64,
@@ -743,7 +755,7 @@ fn move_row(
 /// there first return to where the server still has them; often that is all
 /// it takes. Without this, taking back a deletion on Gmail would leave the
 /// All Mail copy on its way to the trash, which deletes the message.
-fn take_back(
+pub(super) fn take_back(
     tx: &Transaction,
     entry: &Entry,
     copy: &Copy,
@@ -800,7 +812,7 @@ fn own_folder(tx: &Transaction, account: i64, entry: &Entry) -> Result<Option<i6
 }
 
 /// All copies change together: they are one message to the user.
-fn set_flags(
+pub(super) fn set_flags(
     tx: &Transaction,
     copies: &[Copy],
     seen: Option<bool>,
@@ -818,7 +830,7 @@ fn set_flags(
     Ok(())
 }
 
-fn set_snooze(
+pub(super) fn set_snooze(
     tx: &Transaction,
     thread: i64,
     until: Option<i64>,

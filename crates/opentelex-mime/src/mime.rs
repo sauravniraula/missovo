@@ -104,6 +104,7 @@ pub fn parse(raw: &[u8]) -> ParsedMessage {
         html,
         remote_images: page.remote_images,
         unsubscribe: headers.unsubscribe(),
+        bulk: headers.bulk(),
         attachments,
     }
 }

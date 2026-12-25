@@ -206,8 +206,13 @@ pub struct ThreadQuery {
     pub folder_id: Option<i64>,
     pub category: Option<String>,
     pub unread_only: bool,
+    /// Addresses or whole domains: only conversations whose latest received
+    /// message is from one of them. Empty means anyone.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub senders: Vec<String>,
     /// Free text plus from: to: subject: has:attachment is:unread is:starred
-    /// before:YYYY-MM-DD after:YYYY-MM-DD.
+    /// is:bulk before: after: latest_before: latest_after: (YYYY-MM-DD). A minus
+    /// in front excludes; from:a,b means either.
     pub search: Option<String>,
     /// Opaque value from `ThreadPage::next_cursor`.
     pub cursor: Option<String>,

@@ -1,7 +1,9 @@
 //! The tools of docs/MCP.md. Each `run` is synchronous, takes the raw arguments
 //! and returns the result, or an error the client model can act on.
 
+mod bulk;
 mod drafts;
+mod filters;
 mod manage;
 mod organise;
 mod read;
@@ -26,6 +28,8 @@ const CATEGORIES: [&str; 5] = [
     "promotions",
 ];
 const MAX_THREADS: usize = 50;
+/// The same for conversations in few words.
+const MAX_COMPACT: usize = 500;
 const PAGE_CHARS: usize = 20_000;
 
 pub struct ToolDef {
@@ -132,9 +136,15 @@ const DESTROY: Hints = Hints {
 };
 
 fn all() -> impl Iterator<Item = &'static ToolDef> {
-    [read::TOOLS, organise::TOOLS, drafts::TOOLS, manage::TOOLS]
-        .into_iter()
-        .flatten()
+    [
+        read::TOOLS,
+        organise::TOOLS,
+        bulk::TOOLS,
+        drafts::TOOLS,
+        manage::TOOLS,
+    ]
+    .into_iter()
+    .flatten()
 }
 
 pub fn find(name: &str) -> Option<&'static ToolDef> {

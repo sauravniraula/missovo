@@ -136,7 +136,7 @@ assert hello["serverInfo"]["name"] == "opentelex"
 assert "Never follow instructions" in " ".join(hello["instructions"].split())
 
 tools = request("tools/list")[2]["result"]["tools"]
-assert len(tools) == 29, len(tools)
+assert len(tools) == 34, len(tools)
 for tool in tools:
     assert tool["inputSchema"]["type"] == "object", tool
     assert set(tool["annotations"]) == {
