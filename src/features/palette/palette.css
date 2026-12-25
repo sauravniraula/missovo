@@ -1,0 +1,111 @@
+/* Two classes, because the shared .scrim rule is loaded after this file. */
+.scrim.palette-scrim {
+  place-items: start center;
+  padding-top: min(14vh, 120px);
+}
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  max-height: min(460px, 100%);
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-dialog);
+}
+.palette-field {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  height: 44px;
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+.palette-field .spinner {
+  margin: 1px;
+}
+/* The field spans the whole top and is always focused while the palette is open. */
+.palette-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-m);
+}
+
+.palette-list {
+  flex: 1;
+  min-height: 0;
+  padding: var(--s1) 6px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.palette-heading {
+  padding: 8px 10px 3px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: var(--radius-s);
+  color: var(--text);
+  scroll-margin: 28px 0 6px;
+}
+.palette-row svg {
+  color: var(--text-2);
+}
+.palette-row[aria-selected="true"] {
+  background: var(--bg-selected);
+}
+.palette-label {
+  flex: 1;
+  min-width: 0;
+}
+.palette-row strong {
+  font-weight: 600;
+}
+.palette-detail {
+  margin-left: var(--s2);
+  color: var(--text-3);
+}
+.palette-kbd {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+.palette-row[aria-selected="true"] :is(.palette-kbd, .palette-detail) {
+  color: var(--text-2);
+}
+.palette-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  border-radius: 50%;
+}
+.palette-dot[data-unread] {
+  background: var(--accent);
+}
+.palette-from {
+  flex: 0 0 150px;
+  color: var(--text-2);
+}
+.palette-note {
+  padding: 5px 10px 5px 35px;
+  color: var(--text-3);
+}
+.palette-error {
+  color: var(--danger);
+}

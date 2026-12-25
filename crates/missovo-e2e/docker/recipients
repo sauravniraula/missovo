@@ -1,0 +1,3 @@
+# Local parts that do not exist, for testing refusals.
+/^nobody@/  550 5.1.1 No such user here
+/^full@/    452 4.2.2 Mailbox full

@@ -1,0 +1,61 @@
+.app {
+  display: flex;
+  height: 100%;
+}
+.pane {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+}
+.pane-sidebar {
+  flex: 0 0 var(--w-sidebar);
+  background: var(--bg-sidebar);
+}
+.pane-list {
+  flex: 0 0 var(--w-list);
+  background: var(--bg-list);
+}
+.pane-main {
+  flex: 1;
+  background: var(--bg);
+}
+
+.resizer {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 1px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+.resizer::before {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
+}
+.resizer:hover,
+.resizer:focus-visible,
+.resizer[data-dragging] {
+  outline: none;
+  background: var(--focus);
+}
+
+.app-notice {
+  height: 100%;
+}
+.first-run {
+  height: 100%;
+  overflow: auto;
+}
+
+.link-target {
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  background: var(--bg-code);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.link-target strong {
+  color: var(--text);
+}

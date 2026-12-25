@@ -1,0 +1,134 @@
+.mcp-dialog {
+  width: 560px;
+  max-width: calc(100vw - 2 * var(--s5));
+  max-height: calc(100vh - 2 * var(--s5));
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--bg);
+  color: var(--text);
+  /* The second shadow is the shade: tokens do not reach ::backdrop in older WebKit */
+  box-shadow: var(--shadow-dialog), 0 0 0 200vmax var(--scrim);
+}
+.mcp-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.mcp-dialog::backdrop {
+  background: none;
+}
+.mcp-dialog h2 {
+  padding: var(--s4) var(--s4) 0;
+  font-size: var(--fs-m);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.mcp-body {
+  display: grid;
+  /* Not flex: 1. Its zero basis collapses the body in WKWebView, where the dialog has no fixed height. */
+  flex: 0 1 auto;
+  align-content: start;
+  gap: var(--s3);
+  min-height: 0;
+  padding: var(--s3) var(--s4) var(--s4);
+  overflow-y: auto;
+}
+.mcp-body > p {
+  color: var(--text-2);
+}
+
+/* Who asks, and the code to compare */
+.mcp-who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+}
+.mcp-who dl {
+  display: grid;
+  gap: 1px;
+}
+.mcp-who dt,
+.mcp-code span {
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+.mcp-who dd {
+  overflow-wrap: anywhere;
+}
+/* Clipped, so no name can draw outside its own lines */
+.mcp-name {
+  margin-bottom: 6px;
+  overflow: hidden;
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+.mcp-code {
+  display: grid;
+  justify-items: center;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+}
+.mcp-code strong {
+  margin-right: -0.14em;
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+.mcp-body > .mcp-warning {
+  display: flex;
+  gap: var(--s2);
+  padding: 10px var(--s3);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.mcp-warning svg {
+  margin-top: 1px;
+  color: var(--warn);
+}
+
+.mcp-permissions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+}
+.mcp-permissions .switch-row {
+  align-items: center;
+  padding: var(--s2) var(--s3);
+}
+.mcp-permissions .switch-row + .switch-row {
+  border-top: 1px solid var(--line);
+}
+.mcp-permissions .switch-text > :first-child {
+  font-weight: 500;
+}
+/* The shared knob is white, which vanishes on the white dark-theme accent */
+.mcp-permissions .switch[aria-checked="true"]::after {
+  background: var(--on-accent);
+}
+.mcp-permissions b {
+  color: var(--text);
+  font-weight: 600;
+}
+.mcp-always {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+
+.mcp-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-top: 1px solid var(--line);
+}
+.mcp-foot > span {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}

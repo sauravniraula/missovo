@@ -1,0 +1,17 @@
+[package]
+name = "missovo-mime"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ammonia = "4.2.7"
+cssparser = { version = "0.38.0", default-features = false }
+html5ever = "0.40.1"
+linkify = "0.12.0"
+mail-builder = "2.0.2"
+mail-parser = { version = "0.11.9", features = ["full_encoding"] }
+missovo-core = { version = "0.1.0", path = "../missovo-core" }
+sha2 = "0.11.3"
+
+[dev-dependencies]
+markup5ever_rcdom = "0.40.1"

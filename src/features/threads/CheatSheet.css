@@ -1,0 +1,30 @@
+.cheats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s5) var(--s6);
+}
+.cheats h3 {
+  margin-bottom: var(--s1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.cheats dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 28px;
+}
+.cheats dd {
+  display: flex;
+  gap: 3px;
+}
+.cheats kbd {
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  text-align: center;
+}

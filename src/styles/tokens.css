@@ -1,0 +1,170 @@
+:root {
+  color-scheme: light;
+
+  /* Surfaces, back to front */
+  --bg-sidebar: #f4f4f4;
+  --bg-list: #ffffff;
+  --bg: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-hover: rgb(0 0 0 / 5%);
+  --bg-active: rgb(0 0 0 / 9%);
+  --bg-selected: #e6e6e6;
+  --bg-input: #ffffff;
+  --bg-code: #f4f4f4;
+  --scrim: rgb(0 0 0 / 34%);
+
+  /* Text */
+  --text: #0a0a0a;
+  --text-2: #474747;
+  --text-3: #6b6b6b;
+
+  /* Lines */
+  --line: #e6e6e6;
+  --line-strong: #c9c9c9;
+
+  /* The accent is black, and white in the dark theme */
+  --accent: #0a0a0a;
+  --accent-hover: #2e2e2e;
+  --accent-text: #0a0a0a;
+  --on-accent: #ffffff;
+  /* Solid fill behind the open thread, with its text */
+  --fill: #0a0a0a;
+  --fill-hover: #2e2e2e;
+  --on-fill: #ffffff;
+  --on-fill-2: #c4c4c4;
+  --focus: #5c5c5c;
+
+  /* Status, used only for meaning */
+  --danger: #b0352a;
+  --danger-bg: #faecea;
+  --warn: #855400;
+  --warn-bg: #fbf2df;
+  --star: #b97a00;
+
+  /* Mailboxes, categories, file types and people. Always meaning, never decoration. */
+  --hue-ink: #0a0a0a;
+  --hue-blue: #1f6fd1;
+  --hue-green: #2b8247;
+  --hue-amber: #a86a00;
+  --hue-orange: #c2530f;
+  --hue-red: #c93a35;
+  --hue-purple: #7a4fd0;
+  --hue-pink: #bd3a80;
+  --hue-gray: #616161;
+  --hue-ink-bg: #e6e6e6;
+  --hue-blue-bg: #e2edfb;
+  --hue-green-bg: #e0f2e4;
+  --hue-amber-bg: #fbeed2;
+  --hue-orange-bg: #fce7da;
+  --hue-red-bg: #fce5e3;
+  --hue-purple-bg: #ece5fb;
+  --hue-pink-bg: #fae3ef;
+  --hue-gray-bg: #ececec;
+
+  /* Toasts and tooltips sit on the opposite tone */
+  --inverse: #1a1a1a;
+  --on-inverse: #f5f5f5;
+  --on-inverse-accent: #ffffff;
+
+  --shadow-menu: 0 0 0 1px rgb(0 0 0 / 10%), 0 8px 24px rgb(0 0 0 / 14%);
+  --shadow-dialog: 0 0 0 1px rgb(0 0 0 / 12%), 0 20px 60px rgb(0 0 0 / 22%);
+
+  /* Type */
+  --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-s: 12px;
+  --fs: 13px;
+  --fs-m: 15px;
+  --fs-l: 20px;
+  --fs-subject: 22px;
+  --fs-body: 14.5px;
+
+  /* Space: 4 8 12 16 24 32 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  --radius-s: 4px;
+  --radius: 6px;
+  --radius-l: 10px;
+
+  /* The top strip shared by every pane. Traffic lights sit in it. */
+  --titlebar: 52px;
+  --traffic-lights: 80px;
+
+  --z-dock: 20;
+  --z-dialog: 40;
+  --z-toast: 60;
+  --z-menu: 70;
+  --z-tip: 80;
+
+  --fast: 120ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-sidebar: #161616;
+  --bg-list: #0c0c0c;
+  --bg: #0c0c0c;
+  --bg-raised: #1f1f1f;
+  --bg-hover: rgb(255 255 255 / 7%);
+  --bg-active: rgb(255 255 255 / 12%);
+  --bg-selected: #2b2b2b;
+  --bg-input: #171717;
+  --bg-code: #1a1a1a;
+  --scrim: rgb(0 0 0 / 62%);
+
+  --text: #f2f2f2;
+  --text-2: #b8b8b8;
+  --text-3: #949494;
+
+  --line: #262626;
+  --line-strong: #474747;
+
+  --accent: #f5f5f5;
+  --accent-hover: #d9d9d9;
+  --accent-text: #ffffff;
+  --on-accent: #0a0a0a;
+  --fill: #333333;
+  --fill-hover: #404040;
+  --on-fill: #ffffff;
+  --on-fill-2: #c2c2c2;
+  --focus: #a3a3a3;
+
+  --danger: #f08a7e;
+  --danger-bg: #3a2422;
+  --warn: #dfb066;
+  --warn-bg: #352c1b;
+  --star: #e3ad4c;
+
+  --hue-ink: #f5f5f5;
+  --hue-blue: #74aef5;
+  --hue-green: #6cc787;
+  --hue-amber: #e2b052;
+  --hue-orange: #f09a68;
+  --hue-red: #f28b84;
+  --hue-purple: #b39af2;
+  --hue-pink: #ee90bd;
+  --hue-gray: #ababab;
+  --hue-ink-bg: #333333;
+  --hue-blue-bg: #1c3250;
+  --hue-green-bg: #1b3925;
+  --hue-amber-bg: #3b2e14;
+  --hue-orange-bg: #402819;
+  --hue-red-bg: #432322;
+  --hue-purple-bg: #30284d;
+  --hue-pink-bg: #41243a;
+  --hue-gray-bg: #2b2b2b;
+
+  --inverse: #ebebeb;
+  --on-inverse: #141414;
+  --on-inverse-accent: #000000;
+
+  --shadow-menu: 0 0 0 1px rgb(255 255 255 / 11%), 0 10px 28px rgb(0 0 0 / 45%);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 12%), 0 24px 70px rgb(0 0 0 / 60%);
+}

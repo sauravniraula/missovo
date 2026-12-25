@@ -1,0 +1,101 @@
+.mailbox {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  background: var(--bg);
+}
+.mailbox-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: var(--titlebar);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.mailbox-head h1 {
+  margin: 0;
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+.mailbox-head span {
+  color: var(--text-3);
+}
+.mailbox-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.line-open,
+.line-static {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 0;
+}
+/* The highlight reaches past the text without moving it. */
+.line-open {
+  margin-left: -8px;
+  padding-left: 8px;
+  border-radius: var(--radius);
+}
+.line-open:hover {
+  background: var(--bg-hover);
+}
+.line-open:focus-visible {
+  outline-offset: -2px;
+}
+.line-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.line-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.line-who svg {
+  color: var(--text-3);
+}
+.line-account {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.line-snippet {
+  color: var(--text-3);
+}
+.line-time,
+.line-status {
+  flex: none;
+  padding-right: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+.line-status {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--text-2);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.line-status[data-failed="true"] {
+  color: var(--danger);
+}

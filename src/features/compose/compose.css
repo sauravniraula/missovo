@@ -1,0 +1,382 @@
+.dock {
+  position: fixed;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  z-index: var(--z-dock);
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.dock-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--scrim);
+  animation: fade var(--fast) ease-out;
+}
+
+.composer {
+  --pad: 14px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-width: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-menu);
+}
+.composer[data-size="open"] {
+  height: min(560px, calc(100vh - var(--titlebar) - 4px));
+}
+.composer[data-size="min"] {
+  flex: 0 1 200px;
+  min-width: 64px;
+}
+.composer[data-size="large"] {
+  --pad: 24px;
+  position: fixed;
+  inset: 24px max(24px, calc(50vw - 430px));
+  z-index: 2;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Title bar, and the whole of a minimised editor */
+.composer-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  height: 36px;
+  padding-right: calc(var(--pad) - 8px);
+  border-bottom: 1px solid var(--line);
+}
+.composer[data-size="min"] .composer-head {
+  border-bottom: 0;
+}
+.composer-title {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding-left: var(--pad);
+  border-radius: var(--radius-l) 0 0 0;
+  font-weight: 600;
+}
+.composer-title:focus-visible {
+  outline-offset: -2px;
+}
+.composer-title svg {
+  color: var(--warn);
+}
+.composer-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.composer-main[hidden] {
+  display: none;
+}
+
+/* Address, account and subject rows */
+.compose-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.compose-label {
+  flex: none;
+  min-width: 34px;
+  color: var(--text-3);
+  line-height: 31px;
+}
+.compose-row > select {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 31px;
+  padding-right: 20px;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+}
+.compose-row > select:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+.compose-picker {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.compose-row input {
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+.compose-subject {
+  flex: 1;
+  min-width: 0;
+  height: 31px;
+  font-weight: 600;
+}
+.compose-subject::placeholder {
+  font-weight: 400;
+}
+/* These fields have no box, so the line under them shows the focus. */
+.compose-row:has(input:focus) {
+  border-bottom-color: var(--focus);
+  box-shadow: 0 1px 0 var(--focus);
+}
+.compose-add {
+  height: 22px;
+  margin-top: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-s);
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+.compose-add:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-height: 86px;
+  padding: 5px 0 4px;
+  overflow-y: auto;
+}
+.chips > input {
+  flex: 1;
+  max-width: 100%;
+  height: 22px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 22px;
+  border-radius: var(--radius-s);
+  background: var(--bg-active);
+}
+.chip-main {
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px 0 7px;
+  border-radius: inherit;
+}
+.chip:has(.chip-main:focus) {
+  background: var(--bg-selected);
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.chip-main:focus {
+  outline: none;
+}
+.chip-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 100%;
+  border-radius: inherit;
+  color: var(--text-3);
+}
+.chip-x:hover {
+  color: var(--text);
+}
+.chip[data-invalid] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.chip[data-invalid] .chip-main {
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.chip[data-invalid] .chip-x {
+  color: inherit;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  z-index: 2;
+  padding: var(--s1);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-menu);
+}
+.suggestions li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+}
+.suggestions li > :first-child {
+  flex: 0 1 auto;
+}
+.suggestions li[aria-selected="true"] {
+  background: var(--bg-selected);
+}
+.suggestion-email {
+  flex: 1 1 0;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+}
+.suggestions li[aria-selected="true"] .suggestion-email {
+  color: var(--text-2);
+}
+
+/* Text. The copy and the textarea share one grid cell and must wrap alike. */
+.compose-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.compose-body {
+  display: grid;
+  min-height: 100%;
+}
+.compose-body-copy,
+.compose-body > textarea {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px var(--pad) 20px;
+  border: 0;
+  font: 400 var(--fs) / 1.55 var(--font);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+.compose-body-copy {
+  color: transparent;
+  pointer-events: none;
+}
+.compose-body-copy mark {
+  border-radius: 3px;
+  background: var(--warn-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent);
+  color: transparent;
+}
+.compose-body > textarea {
+  z-index: 1;
+  height: 100%;
+  overflow: hidden;
+  background: none;
+  outline: none;
+  resize: none;
+}
+.compose-files {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 80px;
+  padding: 8px var(--pad);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+.compose-files .chip {
+  gap: 5px;
+  max-width: 240px;
+  padding-left: 7px;
+}
+.compose-files svg {
+  color: var(--text-3);
+}
+
+.composer-error {
+  flex: none;
+  padding: 7px var(--pad);
+  background: var(--danger-bg);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.composer-note {
+  display: flex;
+  align-items: center;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px var(--pad);
+  background: var(--warn-bg);
+}
+.composer-note p {
+  flex: 1 1 200px;
+}
+
+.composer-plain {
+  flex: none;
+  padding: 7px var(--pad);
+  background: var(--bg-code);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+
+.composer-foot {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  height: 44px;
+  padding: 0 calc(var(--pad) - 6px) 0 var(--pad);
+  border-top: 1px solid var(--line);
+}
+.composer-status {
+  flex: 1;
+  padding-right: 4px;
+  color: var(--text-3);
+  font-size: var(--fs-s);
+  text-align: right;
+}
+.send-split {
+  display: flex;
+  margin-right: 4px;
+}
+.send-now {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.send-more {
+  width: 24px;
+  margin-left: 1px;
+  padding: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.compose-warnings {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}

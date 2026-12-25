@@ -1,0 +1,565 @@
+/* Two classes, to win over .dialog whatever order the files load in */
+.dialog.settings {
+  flex-direction: row;
+  max-height: calc(100vh - 2 * var(--s5));
+}
+
+/* Tab column */
+.settings-side {
+  flex: 0 0 196px;
+  padding: var(--s4) var(--s3);
+  border-right: 1px solid var(--line);
+  background: var(--bg-sidebar);
+}
+.settings-name {
+  padding: 2px var(--s2) var(--s4);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.settings-side [role="tab"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 2px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.settings-side [role="tab"]:hover {
+  background: var(--bg-hover);
+}
+.settings-side [role="tab"][aria-selected="true"] {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+.settings-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 56px;
+  padding: 0 var(--s3) 0 var(--s5);
+}
+.settings-head h3 {
+  flex: 1;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.settings-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--hue-green);
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+.settings-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--s5) var(--s6);
+  overflow-y: auto;
+}
+.settings-error {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px var(--s3) 10px var(--s5);
+  background: var(--danger-bg);
+}
+.settings-error p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Groups of rows */
+.settings-title {
+  margin: var(--s5) 0 var(--s2);
+  font-size: var(--fs);
+}
+.settings-title:first-child {
+  margin-top: var(--s1);
+}
+.settings-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--bg-raised);
+}
+.settings-group > * {
+  padding: var(--s3) var(--s4);
+}
+/* Hairlines start at the text, not at the edge of the box */
+.settings-group > * + * {
+  background: linear-gradient(var(--line), var(--line)) no-repeat top right / calc(100% - var(--s4)) 1px;
+}
+.settings-foot {
+  padding: var(--s2) var(--s1) 0;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+}
+.settings-group .switch-row {
+  align-items: center;
+}
+.settings-group .switch-text > :first-child {
+  font-weight: 500;
+}
+
+.settings-dim {
+  color: var(--text-2);
+}
+.settings-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-2);
+}
+.settings-link {
+  border-radius: var(--radius-s);
+  color: var(--accent-text);
+}
+.settings-link:hover {
+  text-decoration: underline;
+}
+.settings-confirm {
+  display: grid;
+  gap: var(--s2);
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.settings-spring {
+  flex: 1;
+}
+.settings-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  border-radius: 8px;
+  background: var(--warn-bg);
+}
+.settings-note[data-tone="danger"] {
+  background: var(--danger-bg);
+}
+.settings-note p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* General */
+.settings-themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s4);
+  padding: var(--s4);
+}
+.settings-themes button {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  border-radius: 8px;
+  color: var(--text-2);
+}
+.settings-themes button[aria-checked="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.settings-window {
+  display: flex;
+  width: 100%;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.settings-themes button[aria-checked="true"] .settings-window {
+  box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 4px var(--accent);
+}
+/* Drawings of both themes at once, so these colours cannot come from the tokens */
+.settings-window > span {
+  --d-side: #f4f4f4;
+  --d-page: #ffffff;
+  --d-line: #d4d4d4;
+  --d-fill: #0a0a0a;
+  position: relative;
+  flex: 1;
+  background: linear-gradient(90deg, var(--d-side) 34%, var(--d-page) 34%);
+}
+.settings-window > [data-look="dark"] {
+  --d-side: #161616;
+  --d-page: #0c0c0c;
+  --d-line: #3d3d3d;
+  --d-fill: #f5f5f5;
+}
+.settings-window i {
+  position: absolute;
+  left: 42%;
+  width: 48%;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--d-line);
+}
+.settings-window i:nth-child(1) {
+  top: 16px;
+  background: var(--d-fill);
+}
+.settings-window i:nth-child(2) {
+  top: 36px;
+}
+.settings-window i:nth-child(3) {
+  top: 56px;
+}
+
+/* The shared field, laid out as a settings row: text left, control right */
+.settings-line-field .field {
+  grid-template-columns: minmax(0, 1fr) 176px;
+  gap: 2px var(--s4);
+}
+.settings-line-field .field-label {
+  align-self: end;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+.settings-line-field .input {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+}
+
+/* Accounts */
+.settings-none {
+  margin-bottom: var(--s3);
+}
+.settings-accounts {
+  margin: var(--s1) 0 var(--s4);
+}
+.settings-panel .onboarding-asked {
+  margin: var(--s1) 0 var(--s2);
+}
+.settings-accounts > li {
+  padding: 0;
+}
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  border-radius: 9px;
+}
+.settings-account:hover {
+  background: var(--bg-hover);
+}
+.settings-account[aria-expanded="true"] {
+  background: none;
+}
+.settings-account:focus-visible {
+  outline-offset: -2px;
+}
+.settings-account > svg {
+  color: var(--text-3);
+  transition: transform var(--fast);
+}
+.settings-account[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+/* The same badge as in the sidebar */
+.settings-square {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.settings-account-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+.settings-account-name {
+  font-weight: 600;
+}
+.settings-account-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+.settings-account-state[data-bad] {
+  color: var(--warn);
+  font-weight: 500;
+}
+.settings-account-body {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s1) var(--s4) var(--s4) 46px;
+}
+
+/* The shared field with its label in a column of its own */
+.settings-form {
+  display: grid;
+  gap: var(--s3);
+}
+.settings-form .field,
+.settings-password .field {
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+.settings-form .field > :nth-child(n + 3),
+.settings-password .field > :nth-child(n + 3) {
+  grid-column: 2;
+}
+.settings-form .field-label,
+.settings-password .field-label {
+  font-size: var(--fs);
+}
+.settings-password {
+  display: grid;
+  gap: var(--s2);
+}
+.settings-password .settings-actions {
+  margin-left: calc(92px + var(--s3));
+}
+.settings-servers {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.settings-swatches {
+  display: flex;
+  gap: var(--s1);
+  margin-left: -4px;
+}
+.settings-swatches button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.settings-swatches button::before {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: currentColor;
+  content: "";
+}
+.settings-swatches button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+/* MCP */
+.settings-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-top: var(--s5);
+}
+.settings-power .switch-text > :first-child {
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+/* The shared knob is white, which vanishes on the white dark-theme accent */
+:is(.settings-power, .settings-app) .switch[aria-checked="true"]::after {
+  background: var(--on-accent);
+}
+.settings-runs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  color: var(--text-2);
+}
+.settings-hero h4 {
+  margin: 0;
+  font-size: var(--fs-m);
+}
+.settings-hero p {
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.settings-clients {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+  padding: var(--s3);
+}
+.settings-clients button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: var(--s3) var(--s1) 9px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  font-weight: 500;
+}
+.settings-clients button:hover {
+  background: var(--bg-hover);
+}
+.settings-clients button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text);
+}
+.settings-steps {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s4);
+  counter-reset: step;
+}
+.settings-steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  counter-increment: step;
+}
+.settings-steps li::before {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hue-ink-bg);
+  color: var(--hue-ink);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  content: counter(step);
+}
+.settings-steps li > div {
+  display: grid;
+  gap: var(--s2);
+  padding-top: 1px;
+}
+.settings-steps b {
+  font-weight: 600;
+}
+.settings-steps code {
+  padding: 1px 5px;
+  border-radius: var(--radius-s);
+  background: var(--bg-code);
+  font: 12px var(--font-mono);
+}
+.settings-steps .settings-dim {
+  font-size: var(--fs-s);
+}
+.settings-server {
+  display: grid;
+  gap: var(--s2);
+}
+.settings-server .settings-actions {
+  flex: none;
+}
+.settings-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+.settings-state::before {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+  content: "";
+}
+.settings-state[data-on="true"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.settings-always {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+/* The app chose its name. Clipped, so it cannot draw outside its own lines */
+.settings-app-name {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.settings-app-meta {
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+.settings-app:not([hidden]) {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s1) var(--s4) var(--s4) 56px;
+}
+.settings-advanced {
+  margin-top: var(--s5);
+}
+.settings-advanced > .settings-account {
+  min-height: 40px;
+  padding: var(--s2) var(--s4);
+}
+.settings-advanced .settings-actions {
+  margin-left: calc(92px + var(--s3));
+}
+.settings-port {
+  max-width: 96px;
+}
+.settings-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.settings-copy > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.settings-code {
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  border-radius: 8px;
+  background: var(--bg-code);
+}
+.settings-code pre {
+  margin: 0;
+  padding: 3px 0;
+  border-radius: var(--radius-s);
+  font: 12px / 1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.settings-copy .btn {
+  min-width: 76px;
+}
+.settings-examples li {
+  padding-block: 10px;
+}
+.settings-examples .settings-copy {
+  align-items: center;
+}
+.settings-label {
+  display: inline-block;
+  height: 20px;
+  margin-top: 5px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--hue-gray-bg);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 20px;
+}
