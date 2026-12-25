@@ -5,11 +5,13 @@ import { Button, EmptyState, Envelope, IconButton, Menu, Spinner, type MenuItem 
 import { useApp } from "../../lib/app";
 import { daysAgo, folderName } from "../../lib/format";
 import { loadMoreThreads, loadThreads, queryKey, setChecked, useThreads, visibleThreads } from "../../lib/threads";
-import type { ThreadQuery, ThreadSummary, View } from "../../lib/types";
+import type { Account, ThreadQuery, ThreadSummary, View } from "../../lib/types";
+import { AccountNotice } from "./AccountNotice";
 import { BulkBar, moveItems } from "./BulkBar";
 import { CategoryTabs, useHasCategories } from "./CategoryTabs";
 import { SearchBox } from "./SearchBox";
 import { SNOOZE_LIST } from "./shortcuts";
+import { SignInAgain } from "./SignInAgain";
 import { SnoozeMenu } from "./SnoozeMenu";
 import { openNow, placeOf, toggleRead, toggleStar } from "./targets";
 import { ThreadRow } from "./ThreadRow";
@@ -54,6 +56,8 @@ export function ThreadList() {
   const checked = useThreads((s) => s.checked);
   const cursorId = useThreads((s) => s.cursorId);
   const [snooze, setSnooze] = useState<{ anchor: Element; ids: number[] } | null>(null);
+  /** Kept here, so a sync in the background does not close the dialog while someone types. */
+  const [signIn, setSignIn] = useState<Account | null>(null);
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; ids: number[]; move?: boolean } | null>(null);
 
   const key = queryKey(query);
@@ -205,6 +209,9 @@ export function ThreadList() {
       </div>
       <SearchBox busy={status === "loading"} />
       {tabs && <CategoryTabs value={query.category ?? null} />}
+      {account && (account.status === "auth" || account.status === "error") && (
+        <AccountNotice key={account.id} account={account} onPassword={() => setSignIn(account)} />
+      )}
 
       <div
         ref={scroller}
@@ -264,6 +271,7 @@ export function ThreadList() {
         )}
       </div>
 
+      {signIn && <SignInAgain account={signIn} onClose={() => setSignIn(null)} />}
       <SnoozeMenu anchor={snooze?.anchor ?? null} ids={snooze?.ids ?? []} onClose={() => setSnooze(null)} />
       <Menu
         anchor={menu?.at ?? null}

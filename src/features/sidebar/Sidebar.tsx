@@ -3,12 +3,11 @@ import {
   Send, SendHorizontal, Settings, Star, Trash2, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { Button, IconButton, Spinner } from "../../components";
+import { IconButton, Spinner } from "../../components";
 import { call } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { folderName, relativeTime } from "../../lib/format";
 import type { Account, Folder, FolderRole, View } from "../../lib/types";
-import { SignInAgain } from "./SignInAgain";
 import "./Sidebar.css";
 
 const ROLE_ICON: Record<FolderRole, LucideIcon> = {
@@ -36,7 +35,6 @@ export function Sidebar() {
   const query = useApp((s) => s.query);
   const { go, show, compose, openSettings } = useApp.getState();
   const [open, setOpen] = useState(storedOpen);
-  const [signIn, setSignIn] = useState<Account | null>(null);
 
   const toggle = (id: number) => {
     const next = open.includes(id) ? open.filter((x) => x !== id) : [...open, id];
@@ -75,7 +73,6 @@ export function Sidebar() {
             folderId={screen === "mail" && !query.search ? (query.folderId ?? null) : null}
             unread={unread("inbox", account.id)}
             onToggle={() => toggle(account.id)}
-            onSignIn={() => setSignIn(account)}
           />
         ))}
 
@@ -97,7 +94,6 @@ export function Sidebar() {
           <span className="truncate">Settings</span>
         </button>
       </div>
-      {signIn && <SignInAgain account={signIn} onClose={() => setSignIn(null)} />}
     </div>
   );
 }
@@ -126,32 +122,13 @@ function Count({ value }: { value: number }) {
 
 interface AccountSectionProps {
   account: Account; folders: Folder[]; open: boolean; active: boolean; folderId: number | null; unread: number;
-  onToggle: () => void; onSignIn: () => void;
+  onToggle: () => void;
 }
 
-function AccountSection({ account, folders, open, active, folderId, unread, onToggle, onSignIn }: AccountSectionProps) {
+function AccountSection({ account, folders, open, active, folderId, unread, onToggle }: AccountSectionProps) {
   const { show } = useApp.getState();
-  const [busy, setBusy] = useState(false);
   const listId = `folders-${account.id}`;
   const broken = account.status === "auth" || account.status === "error";
-
-  const fix = async () => {
-    if (account.status === "auth" && account.auth === "password") return onSignIn();
-    setBusy(true);
-    try {
-      const provider = account.server.provider;
-      if (account.status === "auth" && (provider === "gmail" || provider === "outlook")) {
-        await call("add_account_oauth", { provider, email: account.email, displayName: account.displayName });
-      } else {
-        await call("sync_now", { accountId: account.id });
-      }
-      await useApp.getState().refreshAccounts();
-    } catch (error) {
-      useApp.getState().fail(error);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="side-account">
@@ -176,20 +153,10 @@ function AccountSection({ account, folders, open, active, folderId, unread, onTo
           <span className="side-badge" style={{ background: account.color }} aria-hidden>{(account.displayName || account.email)[0]?.toUpperCase()}</span>
           <span className="side-label truncate">{account.email}</span>
           {account.status === "syncing" && <Spinner size={11} label="Syncing" />}
+          {broken && <TriangleAlert size={14} color="var(--warn)" role="img" aria-label="Not getting new mail" />}
           <Count value={unread} />
         </button>
       </div>
-      {broken && (
-        <div className="side-problem" role="status">
-          <TriangleAlert size={13} aria-hidden />
-          <div>
-            <p>{account.lastError ?? (account.status === "auth" ? "Sign in again to get new mail." : "Mail could not sync.")}</p>
-            <Button size="s" busy={busy} onClick={() => void fix()}>
-              {account.status === "error" ? "Sync again" : account.auth === "password" ? "Enter password" : "Sign in again"}
-            </Button>
-          </div>
-        </div>
-      )}
       {open && (
         <div id={listId} className="side-folders" role="group" aria-label={`Folders of ${account.email}`}>
           {folders.map((folder) => (
