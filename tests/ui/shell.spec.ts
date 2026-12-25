@@ -178,6 +178,14 @@ test("moves mail to a folder from the context menu", async ({ page }) => {
   await expect(row(page, PAPER)).toBeVisible();
 });
 
+test("the sent folder is called Sent, whatever the provider calls it", async ({ page }) => {
+  await page.getByRole("button", { name: "Folders of mara.lindqvist@gmail.com" }).click();
+  const folders = page.getByRole("group", { name: "Folders of mara.lindqvist@gmail.com" });
+  await expect(folders.getByRole("button", { name: "Sent Mail" })).toHaveCount(0);
+  await folders.getByRole("button", { name: "Sent", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Sent", exact: true })).toBeVisible();
+});
+
 test("snoozes and shows it under Snoozed", async ({ page }) => {
   await row(page, PAPER).hover();
   await row(page, PAPER).getByRole("button", { name: "Snooze" }).click();

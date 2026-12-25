@@ -39,7 +39,8 @@ export function demoFolders(): Folder[] {
   const extra: Record<number, string[]> = { 1: ["Norrsken", "Receipts"], 2: ["Travel"], 3: ["Grant 2026"] };
   return [1, 2, 3].flatMap((accountId) =>
     [...roles, ...extra[accountId].map((name): [FolderRole, string] => ["other", name])].map(([role, name], i) => ({
-      id: accountId * 100 + i + 1, accountId, name, path: name, role, unread: 0, total: 0,
+      // As Gmail calls it.
+      id: accountId * 100 + i + 1, accountId, name: accountId === 2 && role === "sent" ? "Sent Mail" : name, path: name, role, unread: 0, total: 0,
     })),
   );
 }

@@ -1,4 +1,4 @@
-import type { Address } from "./types";
+import type { Address, Folder } from "./types";
 
 const DAY = 86_400;
 const fmt = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, options);
@@ -48,6 +48,9 @@ export function fileSize(bytes: number): string {
   if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
+
+/** Providers call it Sent Mail, Sent Items or Sent Messages. */
+export const folderName = (f: Folder) => (f.role === "sent" ? "Sent" : f.name);
 
 export const addressName = (a: Address) => a.name.trim() || a.email;
 

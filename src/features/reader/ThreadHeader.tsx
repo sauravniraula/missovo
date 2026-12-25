@@ -3,7 +3,7 @@ import { useMemo, useState, type Ref } from "react";
 import { IconButton, Menu, type MenuItem } from "../../components";
 import { useApp } from "../../lib/app";
 import { CATEGORY } from "../../lib/categories";
-import { futureTime } from "../../lib/format";
+import { folderName, futureTime } from "../../lib/format";
 import type { Folder, FolderRole, Message, ThreadAction, ThreadSummary } from "../../lib/types";
 import { SnoozeMenu } from "../threads/SnoozeMenu";
 import type { ReplyKind } from "./reply";
@@ -97,7 +97,7 @@ interface TitleProps {
 export function Title({ thread, folder, count, allOpen, onToggleAll }: TitleProps) {
   const act = (action: ThreadAction) => void useApp.getState().act([thread.id], action);
   const facts = [
-    folder && folder.role !== "inbox" && `In ${folder.name}`,
+    folder && folder.role !== "inbox" && `In ${folderName(folder)}`,
     count > 1 && `${count} messages`,
   ].filter(Boolean);
   const category = thread.category && CATEGORY[thread.category];

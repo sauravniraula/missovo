@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button, IconButton, Spinner } from "../../components";
 import { call } from "../../lib/api";
 import { useApp } from "../../lib/app";
-import { relativeTime } from "../../lib/format";
+import { folderName, relativeTime } from "../../lib/format";
 import type { Account, Folder, FolderRole, View } from "../../lib/types";
 import { SignInAgain } from "./SignInAgain";
 import "./Sidebar.css";
@@ -197,7 +197,7 @@ function AccountSection({ account, folders, open, active, folderId, unread, onTo
               key={folder.id}
               icon={ROLE_ICON[folder.role]}
               hue={ROLE_HUE[folder.role]}
-              label={folder.name}
+              label={folderName(folder)}
               count={folder.role === "other" || folder.role === "spam" ? folder.unread : 0}
               active={folderId === folder.id}
               onClick={() => show({ folderId: folder.id, accountId: account.id })}
