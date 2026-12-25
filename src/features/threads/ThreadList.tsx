@@ -3,7 +3,7 @@ import { Archive, Clock, FolderInput, Inbox, ListFilter, Mail, MailOpen, Octagon
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Button, EmptyState, Envelope, IconButton, Menu, Spinner, type MenuItem } from "../../components";
 import { useApp } from "../../lib/app";
-import { daysAgo } from "../../lib/format";
+import { daysAgo, folderName } from "../../lib/format";
 import { loadMoreThreads, loadThreads, queryKey, setChecked, useThreads, visibleThreads } from "../../lib/threads";
 import type { ThreadQuery, ThreadSummary, View } from "../../lib/types";
 import { BulkBar, moveItems } from "./BulkBar";
@@ -175,9 +175,9 @@ export function ThreadList() {
 
   const folder = folders.find((f) => f.id === query.folderId);
   const account = accounts.find((a) => a.id === query.accountId);
-  const title = query.search ? "Search" : folder ? folder.name : (query.view ?? "inbox") === "inbox" && !account ? "All inboxes" : VIEW_TITLE[query.view ?? "inbox"];
+  const title = query.search ? "Search" : folder ? folderName(folder) : (query.view ?? "inbox") === "inbox" && !account ? "All inboxes" : VIEW_TITLE[query.view ?? "inbox"];
   const scope = query.search
-    ? `in ${folder?.name.toLowerCase() ?? VIEW_TITLE[query.view ?? "all"].toLowerCase()}${account ? `, ${account.email}` : ""}`
+    ? `in ${(folder ? folderName(folder) : VIEW_TITLE[query.view ?? "all"]).toLowerCase()}${account ? `, ${account.email}` : ""}`
     : account?.email;
   const selected = rows.filter((t) => checked.has(t.id));
   const mixed = query.accountId == null && accounts.length > 1;
