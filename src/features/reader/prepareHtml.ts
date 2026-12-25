@@ -13,7 +13,7 @@ const DROP =
 const UNWRAP = "form, button, fieldset, label, marquee";
 const DROP_ATTRIBUTES = new Set([
   "href", "xlink:href", "srcset", "action", "formaction", "target", "ping", "autofocus", "tabindex", "contenteditable",
-  "accesskey", "draggable", "popover", "srcdoc", "data-link", "data-quoted", "data-quotes", "lowsrc", "dynsrc", "longdesc",
+  "accesskey", "draggable", "popover", "srcdoc", "data-link", "data-quoted", "data-quotes", "data-plain", "lowsrc", "dynsrc", "longdesc",
 ]);
 const IMAGE_DATA = /^data:image\/(?:png|jpe?g|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon|svg\+xml)[;,]/i;
 
@@ -29,7 +29,19 @@ pre { white-space: pre-wrap; }
 [data-link] { color: #0b57a4; text-decoration: underline; }
 blockquote[type="cite"], .gmail_quote blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 1px solid #c9c9c9; }
 html:not([data-quotes]) [data-quoted] { display: none !important; }
-::selection { background: #d4d4d4; }`;
+::selection { background: #d4d4d4; }
+html[data-plain] { background: var(--bg); }
+html[data-plain="dark"] { color-scheme: dark !important; }
+html[data-plain] body { max-width: 68ch; color: var(--text); font: var(--fs-body)/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+html[data-plain] [data-link] { color: var(--accent-text); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
+html[data-plain] :is(ul, ol) { padding-left: 24px; }
+html[data-plain] :is(pre, code) { font-family: var(--font-mono); font-size: 12.5px; }
+html[data-plain] table:not([cellpadding]) :is(th, td) { padding: 3px 16px 3px 0; text-align: start; }
+html[data-plain] hr { margin: 20px 0; border: 0; border-top: 1px solid var(--line); }
+html[data-plain] blockquote { border-color: var(--line-strong); }
+html[data-plain] body > p:empty:first-child { display: none; }
+html[data-plain] body > :first-child, html[data-plain] body > p:empty:first-child + *, html[data-plain] body > div:first-child > :first-child { margin-top: 0; }
+html[data-plain] ::selection { background: var(--bg-selected); }`;
 
 export interface Prepared {
   srcdoc: string;

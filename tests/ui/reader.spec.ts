@@ -31,6 +31,11 @@ async function start(page: Page) {
 
 async function open(page: Page, subject: string): Promise<number> {
   await start(page);
+  return openAgain(page, subject);
+}
+
+/** Without loading the app anew. */
+async function openAgain(page: Page, subject: string): Promise<number> {
   const id = await page.evaluate(async (wanted) => {
     const { call } = await import("/src/lib/api.ts" as string);
     for (const view of ["inbox", "all", "spam", "trash"]) {
@@ -538,8 +543,79 @@ test("details show every address, and unsubscribe opens a page or a draft", asyn
   await expect.poll(() => page.evaluate(() => (window as any).__copied)).toBe("olle@vale.example");
   await reader(page).getByRole("button", { name: "Unsubscribe" }).click();
   await expect.poll(() => composed(page)).toMatchObject({ to: [{ name: "", email: "leave@vale.example" }], bcc: [], subject: "Stop it", body: "bye", accountId: 1 });
+  await expect(reader(page).getByRole("status").filter({ hasText: "Unsubscribe message started" })).toBeVisible();
 
   await open(page, "Winter sale starts now");
   await reader(page).getByRole("button", { name: "Unsubscribe" }).click();
   await expect.poll(() => opened(page)).toEqual(["https://fjellform.example/u/22"]);
+  await expect(reader(page).getByText("Unsubscribe page opened")).toBeVisible();
+  // Still there after reading something else.
+  await openAgain(page, "Order 40-22871 has shipped");
+  await expect(reader(page).getByRole("button", { name: "Unsubscribe" })).toBeVisible();
+  await openAgain(page, "Winter sale starts now");
+  await expect(reader(page).getByRole("button", { name: "Open again" })).toBeVisible();
+});
+
+test("the reason GitHub adds as a recipient is not shown as a person", async ({ page }) => {
+  await openCustom(page, [{
+    text: "Merged", to: [{ name: "acme/site", email: "site@noreply.github.com" }],
+    cc: [{ name: "Subscribed", email: "subscribed@noreply.github.com" }],
+  }]);
+  await reader(page).getByRole("button", { name: /^To acme\/site\./ }).click();
+  await expect(reader(page).locator("dl")).toContainText("subscribed@noreply.github.com");
+});
+
+const NOTICE = `<style>.note { color: #555 }</style><p></p><p dir="auto">The plan is a drawing again, see <a href="https://github.com/a/b/pull/7">#7</a>.</p>
+  <ul><li>First</li></ul><p class="note">Small print</p><p style="color:#000">Black</p><p style="background:#fff;color:#0000ff">Pasted</p>
+  <span style="color:#fff">hidden words</span><hr>`;
+
+/** Contrast of text with the background of the reader. */
+const contrast = (page: Page, text: string) =>
+  frame(page).getByText(text, { exact: true }).evaluate((el) => {
+    const light = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.slice(0, 3).map((v) => (+v / 255 <= 0.04045 ? +v / 255 / 12.92 : ((+v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    };
+    const [a, b] = [light(getComputedStyle(el).color), light(getComputedStyle(el.ownerDocument.documentElement).backgroundColor)];
+    return Math.max(a, b) / Math.min(a, b);
+  });
+
+test("plain mail looks like the app in both themes, and its own colours stay readable", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openCustom(page, [{ html: NOTICE }]);
+  await settled(page);
+  const root = frame(page).locator("html");
+  await expect(root).toHaveAttribute("data-plain", "dark");
+  await expect(root).toHaveCSS("background-color", "rgb(12, 12, 12)");
+  await expect(reader(page).locator(".r-html-scroll")).not.toHaveAttribute("data-page");
+  for (const text of ["First", "Small print", "Black", "Pasted", "#7"]) expect(await contrast(page, text), text).toBeGreaterThanOrEqual(4.5);
+  // Hidden on white by the sender, so not brought out here either.
+  expect(await contrast(page, "hidden words")).toBeLessThan(1.5);
+  await expect(reader(page).locator("iframe.r-frame")).not.toHaveAttribute("title");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveAttribute("data-plain", "light");
+  await expect(root).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(frame(page).getByText("Small print")).toHaveCSS("color", "rgb(85, 85, 85)");
+});
+
+test("mail with its own design keeps a white page that fits it", async ({ page }) => {
+  await page.setViewportSize({ width: 1800, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openCustom(page, [{ html: `<div style="background:#f3efe6;color:#222"><p>Letter</p></div>` }]);
+  await settled(page);
+  const sheet = reader(page).locator(".r-html-scroll");
+  await expect(sheet).toHaveAttribute("data-page");
+  await expect(frame(page).locator("html")).not.toHaveAttribute("data-plain");
+  await expect(frame(page).getByText("Letter")).toHaveCSS("color", "rgb(34, 34, 34)");
+  const widths = await sheet.evaluate((el) => [el.getBoundingClientRect().width, el.querySelector("iframe")!.getBoundingClientRect().width, el.parentElement!.clientWidth]);
+  expect(widths[0]).toBe(widths[1] + 24);
+  expect(widths[0]).toBeLessThan(widths[2]);
+
+  // A table lets the mail use the whole pane, but this one stops at 560.
+  await openAgain(page, "Order 40-22871 has shipped");
+  await expect(sheet).toHaveAttribute("data-page");
+  // With 12 on each side, and up to one more for the border of the table.
+  await expect.poll(() => sheet.evaluate((el) => Math.abs(el.getBoundingClientRect().width - 584))).toBeLessThanOrEqual(1);
+  expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
