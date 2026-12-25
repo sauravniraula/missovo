@@ -1,4 +1,3 @@
-use missovo_auth::OauthClient;
 use missovo_core::models::{Account, AuthKind, ServerSettings};
 use missovo_core::{Credential, MailAccess};
 use missovo_sync::Event;
@@ -184,26 +183,8 @@ pub async fn sync_now(state: State<'_, AppState>, account_id: Option<i64>) -> Re
 }
 
 #[tauri::command]
-pub async fn oauth_clients(state: State<'_, AppState>) -> Reply<Vec<OauthClient>> {
-    state.auth(|auth| auth.oauth_clients()).await
-}
-
-#[tauri::command]
-pub async fn set_oauth_client(
-    state: State<'_, AppState>,
-    provider: String,
-    client_id: String,
-    client_secret: Option<String>,
-) -> Reply<()> {
-    state
-        .auth(move |auth| {
-            auth.set_oauth_client(
-                &provider,
-                client_id.trim(),
-                client_secret.as_deref().map(str::trim),
-            )
-        })
-        .await
+pub async fn oauth_providers(state: State<'_, AppState>) -> Reply<Vec<&'static str>> {
+    state.auth(|auth| Ok(auth.oauth_providers())).await
 }
 
 async fn find(state: &AppState, email: &str) -> Reply<Option<Account>> {

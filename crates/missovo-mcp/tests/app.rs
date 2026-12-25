@@ -522,20 +522,6 @@ async fn accounts_and_settings() {
     }
 
     assert!(
-        s.ok("list_oauth_clients", json!({}))
-            .await
-            .contains("No OAuth client")
-    );
-    // A secret must not be here. If one ever is, it still stays inside.
-    let clients = json!({ "gmail": { "clientId": "abc.apps.example", "clientSecret": "HUSH" }, "refreshToken": "HUSH" });
-    m.store.set_setting("oauth_clients", &clients).unwrap();
-    let text = s.ok("list_oauth_clients", json!({})).await;
-    assert!(
-        text.contains("abc.apps.example") && !text.contains("HUSH"),
-        "{text}"
-    );
-
-    assert!(
         s.ok("get_settings", json!({}))
             .await
             .contains("theme: Missovo's default")
@@ -666,12 +652,6 @@ async fn the_app_does_what_needs_the_app() {
             json!({ "account": 1 }),
             json!({ "accountId": 1 }),
             "signs in there",
-        ),
-        (
-            "set_oauth_client",
-            json!({ "provider": "gmail" }),
-            json!({ "provider": "gmail" }),
-            "enters the client ID",
         ),
         (
             "update_settings",

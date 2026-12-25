@@ -130,31 +130,6 @@ pub static TOOLS: &[ToolDef] = &[
         run: |call, args| remove_account(call.mail, parse(args)?).map(Reply::App),
     },
     ToolDef {
-        name: "list_oauth_clients",
-        title: "List OAuth clients",
-        description: "Lists the providers (gmail, outlook) that have an OAuth client set up for signing in through \
-            the browser, with the client ID. Client secrets are never shown.",
-        needs: None,
-        hints: READ_OWN,
-        schema: || object(json!({}), &[]),
-        run: |call, args| Ok(list_oauth_clients(call.mail, parse(args)?)?.into()),
-    },
-    ToolDef {
-        name: "set_oauth_client",
-        title: "Set up an OAuth client",
-        description: "Opens Missovo's form for the OAuth client of a provider, where the user enters the client ID \
-            and secret. Never ask for the secret.",
-        needs: Some(Switch::Manage),
-        hints: ADD,
-        schema: || {
-            object(
-                json!({ "provider": { "type": "string", "enum": ["gmail", "outlook"] } }),
-                &["provider"],
-            )
-        },
-        run: |_, args| set_oauth_client(parse(args)?).map(Reply::App),
-    },
-    ToolDef {
         name: "get_settings",
         title: "Show settings",
         description: "Shows Missovo's settings (theme, undo time, remote images, notifications, opening at login) and the \
@@ -441,52 +416,6 @@ fn update_account(mail: &dyn Mailbox, args: UpdateAccount) -> Result<Reply, Stri
     mail.update_account(account.id, &name, &color, &account.signature)
         .map_err(failed)?;
     Ok(done.into())
-}
-
-fn list_oauth_clients(mail: &dyn Mailbox, _: NoArgs) -> Outcome {
-    let stored = mail
-        .setting("oauth_clients")
-        .map_err(failed)?
-        .unwrap_or_default();
-    // Picks out the ID, so that nothing else stored here can ever get out.
-    let lines: Vec<_> = ["gmail", "outlook"]
-        .iter()
-        .filter_map(|p| {
-            Some(
-                json!({ "provider": p, "client_id": line(stored[p]["clientId"].as_str()?) })
-                    .to_string(),
-            )
-        })
-        .collect();
-    if lines.is_empty() {
-        return Ok("No OAuth client is set up. The user can add one with set_oauth_client.".into());
-    }
-    Ok(format!(
-        "{}:\n{}",
-        plural(lines.len(), "OAuth client"),
-        lines.join("\n")
-    ))
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SetOauthClient {
-    provider: Provider,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Provider {
-    Gmail,
-    Outlook,
-}
-
-fn set_oauth_client(args: SetOauthClient) -> Result<AppCall, String> {
-    Ok(opens(
-        "set_oauth_client",
-        json!({ "provider": args.provider }),
-        "The user enters the client ID and secret there.",
-    ))
 }
 
 /// Name for clients, key in the setting.

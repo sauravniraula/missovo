@@ -420,8 +420,6 @@ test("requests do not wipe or take over a form in use", async ({ page }) => {
 
   await request(page, { what: "password", accountId: 3 });
   await expect(dialog.getByText("A connected app asked for a new password for mara@harborworks.org.")).toBeVisible();
-  await request(page, { what: "oauthClient", provider: "outlook" });
-  await expect(dialog.getByText("A connected app asked you to register Microsoft sign-in.")).toBeVisible();
   await expect(field).toHaveValue("half-typed");
   await expect(field).toBeFocused();
 
@@ -431,25 +429,7 @@ test("requests do not wipe or take over a form in use", async ({ page }) => {
   await dialog.getByRole("tab", { name: "Accounts" }).click();
   await expect(field).toHaveValue("half-typed");
 
-  await dialog.getByRole("button", { name: "Open form" }).last().click();
-  const client = page.getByRole("dialog", { name: "Microsoft client ID" });
-  await expect(client.getByLabel("Client ID")).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(field).toHaveValue("half-typed");
-
   await dialog.getByRole("button", { name: "Open form" }).click();
   await expect(dialog.getByRole("button", { name: /mara@harborworks.org/ })).toHaveAttribute("aria-expanded", "true");
   await expect(field).toHaveValue("");
-});
-
-test("a connected app can ask for a client id", async ({ page }) => {
-  await request(page, { what: "oauthClient", provider: "gmail" });
-  const dialog = page.getByRole("dialog", { name: "Google client ID" });
-  await expect(dialog.getByLabel("Client ID")).toHaveValue("demo-client.apps.example");
-  await expect(dialog.getByText("One is stored. Leave this empty to keep it.")).toBeVisible();
-  await dialog.getByLabel("Client ID").fill("new-id");
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-  expect((await calls(page, "set_oauth_client")).map((c) => c.args)).toEqual([{ provider: "gmail", clientId: "new-id", clientSecret: null }]);
 });

@@ -21,7 +21,7 @@ interface PasswordFormProps {
   actions: ReactNode;
 }
 
-const APP_PASSWORDS = ["gmail", "icloud", "yahoo", "fastmail"];
+const APP_PASSWORDS = ["gmail", "yahoo", "fastmail"];
 
 export function PasswordForm({ server, form, onForm, manual, busy, error, onSubmit, actions }: PasswordFormProps) {
   // Read from the field on submit, so the password never sits in state or the DOM tree.

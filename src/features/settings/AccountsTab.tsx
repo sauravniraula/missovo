@@ -7,8 +7,6 @@ import { relativeTime } from "../../lib/format";
 import { isTyping } from "../../lib/layers";
 import type { Account } from "../../lib/types";
 import { Asked, AskedLater } from "../onboarding/Asked";
-import { OauthClientDialog } from "../onboarding/OauthClientDialog";
-import { PROVIDER, type OauthProvider } from "../onboarding/OauthClientForm";
 import { AutoText } from "./AutoText";
 import { arrowKeys } from "./arrowKeys";
 import { save, useEdited } from "./saving";
@@ -40,8 +38,6 @@ function statusText(account: Account): string {
   return account.lastSync ? `Synced ${relativeTime(account.lastSync)}` : "Not synced yet";
 }
 
-type Request = { passwordFor: number } | { clientFor: OauthProvider };
-
 /** True while a request must not take over: text would be lost, or typed into the wrong field. */
 function isBusy(panel: HTMLElement): boolean {
   const typing = isTyping(document.activeElement);
@@ -56,55 +52,42 @@ export function AccountsTab() {
 
   // Requests from connected apps are copied here at once, because clearing one clears them all.
   const passwordFor = useApp((s) => s.passwordFor);
-  const oauthClientFor = useApp((s) => s.oauthClientFor);
   const clearUiRequest = useApp((s) => s.clearUiRequest);
   const [password, setPassword] = useState<{ id: number; asked: boolean } | null>(null);
-  const [client, setClient] = useState<OauthProvider | null>(null);
-  const [waiting, setWaiting] = useState<Request[]>([]);
+  /** Accounts whose request came while the user was busy here. */
+  const [waiting, setWaiting] = useState<number[]>([]);
 
-  const accept = (request: Request) => {
-    setWaiting((all) => all.filter((r) => r !== request));
-    if ("clientFor" in request) return setClient(request.clientFor);
-    const account = accounts.find((a) => a.id === request.passwordFor);
+  const accept = (id: number) => {
+    setWaiting((all) => all.filter((other) => other !== id));
+    const account = accounts.find((a) => a.id === id);
     if (!account) return clearUiRequest();
-    setOpen(account.id);
-    setPassword(account.auth === "password" ? { id: account.id, asked: true } : null);
-  };
-  const receive = (request: Request) => {
-    if (client || isBusy(root.current!)) {
-      setWaiting((all) => [...all.filter((r) => JSON.stringify(r) !== JSON.stringify(request)), request]);
-    } else accept(request);
+    setOpen(id);
+    setPassword(account.auth === "password" ? { id, asked: true } : null);
   };
   useEffect(() => {
-    if (passwordFor !== null && password?.id !== passwordFor) receive({ passwordFor });
+    if (passwordFor === null || password?.id === passwordFor) return;
+    if (isBusy(root.current!)) setWaiting((all) => [...all.filter((id) => id !== passwordFor), passwordFor]);
+    else accept(passwordFor);
   }, [passwordFor]);
-  useEffect(() => {
-    if (oauthClientFor && client !== oauthClientFor) receive({ clientFor: oauthClientFor });
-  }, [oauthClientFor]);
   useEffect(() => clearUiRequest, []);
 
   const closePassword = () => {
     setPassword(null);
     clearUiRequest();
   };
-  const describe = (request: Request) =>
-    "clientFor" in request
-      ? `A connected app asked you to register ${PROVIDER[request.clientFor].name} sign-in.`
-      : `A connected app asked for a new password for ${accounts.find((a) => a.id === request.passwordFor)?.email ?? "an account"}.`;
-
   return (
     <div ref={root}>
-      {waiting.map((request) => (
+      {waiting.map((id) => (
         <AskedLater
-          key={describe(request)}
+          key={id}
           action="Open form"
-          onAccept={() => accept(request)}
+          onAccept={() => accept(id)}
           onDismiss={() => {
-            setWaiting(waiting.filter((r) => r !== request));
+            setWaiting(waiting.filter((other) => other !== id));
             clearUiRequest();
           }}
         >
-          {describe(request)}
+          {`A connected app asked for a new password for ${accounts.find((a) => a.id === id)?.email ?? "an account"}.`}
         </AskedLater>
       ))}
       {accounts.length === 0 && <p className="settings-dim settings-none">No accounts yet.</p>}
@@ -124,15 +107,6 @@ export function AccountsTab() {
         ))}
       </ul>}
       <Button icon={<Plus size={14} />} onClick={() => setAddAccountOpen(true)}>Add account</Button>
-      {client && (
-        <OauthClientDialog
-          provider={client}
-          onClose={() => {
-            setClient(null);
-            clearUiRequest();
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -95,8 +95,6 @@ async fn tools_are_described() {
         ("reauthenticate_account", "----"),
         ("update_account", "--i-"),
         ("remove_account", "-di-"),
-        ("list_oauth_clients", "r-i-"),
-        ("set_oauth_client", "----"),
         ("get_settings", "r-i-"),
         ("update_settings", "--i-"),
         ("open_in_missovo", "--i-"),
@@ -940,10 +938,6 @@ async fn no_tool_takes_a_secret_or_the_switches() {
         (
             "reauthenticate_account",
             json!({ "account": 1, "password": "x" }),
-        ),
-        (
-            "set_oauth_client",
-            json!({ "provider": "gmail", "client_secret": "x" }),
         ),
         ("update_settings", json!({ "allowSend": true })),
         (

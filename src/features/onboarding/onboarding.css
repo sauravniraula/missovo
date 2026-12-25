@@ -79,9 +79,26 @@
   font-size: 14px;
 }
 
+.onboarding-google {
+  flex: 1;
+}
+.onboarding-or {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+.onboarding-or::before,
+.onboarding-or::after {
+  flex: 1;
+  border-top: 1px solid var(--line);
+  content: "";
+}
+
 .onboarding-tiles {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s2);
 }
 .onboarding-tiles button {

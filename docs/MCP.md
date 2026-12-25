@@ -67,12 +67,10 @@ a command is missing here.
 | sync_now | sync_now | - | app |
 | detect_settings | detect_settings (built-in providers only, no lookup) | manage | app |
 | add_account | add_account (opens the filled-in form; the user types the password) | manage | app |
-| add_account_oauth | add_account (starts sign-in; the user finishes it in the browser) | manage | app |
+| add_account_oauth, oauth_providers | add_account (starts sign-in if this build can; the user finishes it in the browser) | manage | app |
 | set_account_password | reauthenticate_account (opens the form or the browser) | manage | app |
 | update_account | update_account | manage | store |
 | remove_account | remove_account | manage, asks in the app | app |
-| oauth_clients | list_oauth_clients (never a secret) | - | store |
-| set_oauth_client | set_oauth_client (opens the form) | manage | app |
 | app_settings | get_settings | - | store |
 | set_app_settings | update_settings | manage | app |
 | mcp_server, mcp_apps | get_settings (address and this app's own permissions only) | - | server |

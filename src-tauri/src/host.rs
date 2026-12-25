@@ -111,7 +111,6 @@ impl<R: Runtime> Caller<R> {
             "reauthenticate_account" => reauthenticate_account(self, parse(args)?).await,
             "update_account" => update_account(self, parse(args)?).await,
             "remove_account" => remove_account(self, parse(args)?).await,
-            "set_oauth_client" => set_oauth_client(self, parse(args)?).await,
             "update_settings" => update_settings(self, parse(args)?).await,
             "open_in_missovo" => open_in_missovo(self, parse(args)?).await,
             _ => Err("The app does not know this request.".into()),
@@ -239,7 +238,6 @@ enum UiOpen {
     View { query: ThreadQuery },
     AddAccount { email: String, display_name: String },
     Password { account_id: i64 },
-    OauthClient { provider: Provider },
     Settings { tab: SettingsTab },
 }
 
@@ -642,23 +640,20 @@ fn display_name(raw: &str) -> Reply<String> {
     Ok(name)
 }
 
-/// The provider to sign in with in the browser, if that is set up.
+/// The provider to sign in with in the browser, if this build can.
 async fn oauth_provider(state: &AppState, email: &str) -> Reply<Option<Provider>> {
-    let mut ready = Vec::new();
-    for provider in [Provider::Gmail, Provider::Outlook] {
-        if has_oauth_client(state, provider).await? {
-            ready.push(provider);
-        }
-    }
-    if ready.is_empty() {
-        return Ok(None);
-    }
     let Some(settings) = known_settings(email).await? else {
         return Ok(None);
     };
-    Ok(ready.into_iter().find(|provider| {
-        provider.id() == settings.provider && settings.auth.contains(&AuthKind::OAuth)
-    }))
+    for provider in [Provider::Gmail, Provider::Outlook] {
+        if provider.id() == settings.provider
+            && settings.auth.contains(&AuthKind::OAuth)
+            && can_sign_in(state, provider).await?
+        {
+            return Ok(Some(provider));
+        }
+    }
+    Ok(None)
 }
 
 #[derive(Deserialize)]
@@ -681,18 +676,15 @@ async fn reauthenticate_account<R: Runtime>(caller: &Caller<R>, args: AccountId)
         "outlook" => Provider::Outlook,
         _ => return Err("This account cannot sign in through the browser.".into()),
     };
-    if !has_oauth_client(&state, provider).await? {
-        caller.show(UiOpen::OauthClient { provider })?;
-        return waiting("Signing in needs a client ID first. The form for it is open.");
+    if !can_sign_in(&state, provider).await? {
+        return Err("This copy of Missovo cannot sign in to that provider.".into());
     }
     sign_in(caller, provider, account.email, account.display_name)
 }
 
-async fn has_oauth_client(state: &AppState, provider: Provider) -> Reply<bool> {
-    let clients = state.auth(|auth| auth.oauth_clients()).await?;
-    Ok(clients
-        .iter()
-        .any(|client| client.provider == provider.id() && !client.client_id.is_empty()))
+async fn can_sign_in(state: &AppState, provider: Provider) -> Reply<bool> {
+    let providers = state.auth(|auth| Ok(auth.oauth_providers())).await?;
+    Ok(providers.contains(&provider.id()))
 }
 
 /// Opens the browser and answers at once; the user may take minutes.
@@ -814,20 +806,6 @@ async fn remove_account<R: Runtime>(caller: &Caller<R>, args: AccountId) -> Repl
     caller.require(MANAGE).await?;
     accounts::remove_account(caller.state(), id).await?;
     Ok(json!({ "removed": account.email }))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SetOauthClient {
-    provider: Provider,
-}
-
-async fn set_oauth_client<R: Runtime>(caller: &Caller<R>, args: SetOauthClient) -> Reply<Value> {
-    caller.require(MANAGE).await?;
-    caller.show(UiOpen::OauthClient {
-        provider: args.provider,
-    })?;
-    waiting("The form for the client ID is open. The user finishes it there.")
 }
 
 // Settings and windows
