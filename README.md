@@ -3,11 +3,32 @@
 A mail client for the desktop. It keeps a copy of your mail on your own computer, works with
 any IMAP and SMTP provider, and lets AI apps you choose use your mailbox through MCP.
 
+<picture><source srcset="site/img/app-dark.webp" media="(prefers-color-scheme: dark)"><img src="site/img/app-light.webp" alt="The Opentelex window: accounts on the left, the shared inbox in the middle and an open conversation on the right"></picture>
+
 - Several accounts, one inbox. Search, snooze, stars, categories, undo and scheduled sending.
 - Remote images stay blocked until you allow them, and mail is shown without scripts.
 - No AI of its own. You connect the AI app you already use, and decide what it may do.
 
 Built with Rust, Tauri 2 and React, for macOS and Linux.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="site/img/app-light.webp" alt="The main window in light mode"><br>Light mode</td>
+    <td width="50%"><img src="site/img/app-dark.webp" alt="The main window in dark mode"><br>Dark mode. It follows your system, or you choose.</td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source srcset="docs/images/today-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/images/today-light.webp" alt="Today: what is unread, starred and still to do"></picture><br>Today: what is unread, starred and still to do</td>
+    <td width="50%"><picture><source srcset="docs/images/reply-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/images/reply-light.webp" alt="Writing a reply"></picture><br>Writing a reply</td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source srcset="docs/images/ai-apps-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/images/ai-apps-light.webp" alt="Connecting an AI app you already use"></picture><br>Connecting an AI app you already use</td>
+    <td width="50%"><picture><source srcset="docs/images/approve-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/images/approve-light.webp" alt="Deciding what that app may do"></picture><br>Deciding what that app may do</td>
+  </tr>
+</table>
+
+The mailbox in the pictures is made up.
 
 ## Install it
 
