@@ -117,25 +117,6 @@
 .side-folders {
   padding-left: 20px;
 }
-.side-problem {
-  display: flex;
-  gap: 6px;
-  margin: 2px 0 6px;
-  padding: 2px 8px 4px 10px;
-  color: var(--warn);
-  font-size: var(--fs-s);
-  line-height: 1.35;
-}
-.side-problem > svg {
-  margin-top: 2px;
-}
-.side-problem .btn {
-  margin-top: 6px;
-}
-.side-help {
-  color: var(--accent-text);
-  text-decoration: underline;
-}
 
 .sidebar-foot {
   display: flex;

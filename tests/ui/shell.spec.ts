@@ -272,8 +272,19 @@ test("a list that fails to load can be retried", async ({ page }) => {
 });
 
 test("an account with a rejected password can be fixed in place", async ({ page }) => {
-  await expect(nav(page)).toContainText("The server no longer accepts this password.");
-  await page.getByRole("button", { name: "Enter password" }).click();
+  // The sidebar only marks the account. Its own list says what is wrong.
+  const mark = nav(page).getByRole("img", { name: "Not getting new mail" });
+  const notice = page.locator(".account-notice");
+  await expect(mark).toHaveCount(1);
+  await expect(nav(page)).not.toContainText("The server no longer accepts this password.");
+  await expect(notice).toHaveCount(0);
+  await nav(page).getByTitle("mara@lindqvist.studio").click();
+  await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await nav(page).getByTitle("mara@harborworks.org").click();
+  await expect(notice).toContainText("Not getting new mail");
+  await expect(notice).toContainText("The server no longer accepts this password.");
+  await notice.getByRole("button", { name: "Enter password" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/Password for/).fill("wrong");
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -281,7 +292,22 @@ test("an account with a rejected password can be fixed in place", async ({ page 
   await dialog.getByLabel(/Password for/).fill("right");
   await page.keyboard.press("Enter");
   await expect(dialog).toHaveCount(0);
-  await expect(nav(page)).not.toContainText("The server no longer accepts this password.");
+  await expect(notice).toHaveCount(0);
+  await expect(mark).toHaveCount(0);
+});
+
+test("a background sync does not close the password dialog", async ({ page }) => {
+  await nav(page).getByTitle("mara@harborworks.org").click();
+  await page.getByRole("button", { name: "Enter password" }).click();
+  const field = page.getByRole("dialog").getByLabel(/Password for/);
+  await field.fill("half-typed");
+  await page.evaluate(async () => {
+    const path = "/src/lib/app.ts";
+    const { useApp } = (await import(path)) as typeof import("../../src/lib/app");
+    useApp.setState((s) => ({ accounts: s.accounts.map((a) => (a.id === 3 ? { ...a, status: "syncing" as const } : a)) }));
+  });
+  await expect(page.locator(".account-notice")).toHaveCount(0);
+  await expect(field).toHaveValue("half-typed");
 });
 
 test("Outbox shows only while something waits in it", async ({ page }) => {

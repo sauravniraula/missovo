@@ -52,7 +52,7 @@ export function SignInAgain({ account, onClose }: { account: Account; onClose: (
             hint || helpUrl ? (
               <>
                 {hint}{" "}
-                {helpUrl && <button type="button" className="side-help" onClick={() => useApp.getState().openLink(helpUrl)}>Get an app password</button>}
+                {helpUrl && <button type="button" className="notice-help" onClick={() => useApp.getState().openLink(helpUrl)}>Get an app password</button>}
               </>
             ) : undefined
           }

@@ -141,6 +141,47 @@
   outline-offset: -2px;
 }
 
+/* An account that gets no new mail */
+.account-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0 var(--s3) 10px;
+  padding: 10px 10px 10px var(--s3);
+  border-radius: 8px;
+  background: var(--warn-bg);
+}
+.account-notice > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 1px;
+  color: var(--warn);
+}
+.account-notice > div {
+  flex: 1;
+  min-width: 0;
+}
+.account-notice strong {
+  display: block;
+  font-weight: 600;
+}
+.account-notice p {
+  margin: 1px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.account-notice > .btn {
+  flex: none;
+}
+.notice-help {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
 /* Bulk actions take the place of the title */
 .bulk {
   display: flex;
