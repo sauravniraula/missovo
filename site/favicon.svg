@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Missovo, for 32 px and below</title>
+  <rect x="60" y="60" width="904" height="904" rx="210" fill="#0d0d0d"/>
+  <rect x="76" y="76" width="872" height="872" rx="194" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="32"/>
+  <path d="M276 270Q276 222 324 222H700Q748 222 748 270V560L512 700L276 560Z" fill="#fff"/>
+  <path d="M184 420L512 646L840 420V744Q840 808 776 808H248Q184 808 184 744Z" fill="#8a8a8a"/>
+</svg>

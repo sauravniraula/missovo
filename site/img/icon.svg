@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>Missovo</title>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#353535"/><stop offset="1" stop-color="#050505"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".36"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e2e2"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#757575"/><stop offset="1" stop-color="#2a2a2a"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff" stop-opacity=".55"/><stop offset=".88" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#000" flood-opacity="0.6"/></filter>
+    <filter id="fold" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="-8" stdDeviation="15" flood-color="#000" flood-opacity="0.5"/></filter>
+    <clipPath id="shape"><path d="M212 180H812V672Q812 744 740 744H284Q212 744 212 672Z"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#ground)"/>
+  <rect x="102.500" y="102.500" width="819" height="819" rx="183.500" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  <g filter="url(#lift)">
+    <path d="M212 452Q212 412 244 396H780Q812 412 812 452V672Q812 744 740 744H284Q212 744 212 672Z" fill="url(#inside)"/>
+    <g clip-path="url(#shape)">
+      <rect x="270" y="262" width="484" height="440" rx="48" fill="url(#paper)"/>
+      <path d="M212 446Q212 404 247 428L472 580Q512 606 552 580L777 428Q812 404 812 446V760H212Z" fill="url(#front)" filter="url(#fold)"/>
+      <path d="M232 424Q240 424 247 429L472 581Q512 607 552 581L777 429Q784 424 792 424" fill="none" stroke="url(#edge)" stroke-width="5"/>
+    </g>
+  </g>
+</svg>
