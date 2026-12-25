@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { isDark, takeAppLook } from "./appLook";
 import { LinkArea } from "./links";
 import { prepareHtml } from "./prepareHtml";
 import { QuoteToggle } from "./TextBody";
@@ -15,13 +16,22 @@ import { QuoteToggle } from "./TextBody";
 const TEXT_WIDTH = 720;
 /** Wider mail is scaled down this far, then scrolls sideways in its own box. */
 const MIN_SCALE = 0.5;
+/** Padding of the white page in the dark theme, as in reader.css. */
+const PAGE_PADDING = 12;
 const MAX_HEIGHT = 60_000;
 const MAX_LINKS = 1500;
 const MAX_PARTS = 40;
 
 interface Box { left: number; top: number; width: number; height: number; clip?: string; round?: boolean }
 interface Area { url: string; text: string; label: string; boxes: Box[] }
-interface Layout { width: number; height: number; scale: number; areas: Area[] }
+/** `shown` is the part of the width that has content. The rest is cut off. */
+interface Layout { shown: number; width: number; height: number; scale: number; areas: Area[]; plain: boolean }
+
+function watchTheme(changed: () => void) {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
 
 interface HtmlBodyProps {
   html: string;
@@ -35,13 +45,14 @@ export function HtmlBody({ html, images, inline, title }: HtmlBodyProps) {
   const box = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [quotes, setQuotes] = useState(false);
+  const dark = useSyncExternalStore(watchTheme, isDark);
 
   return (
     <div className="r-html">
-      <div className="r-html-scroll">
-        <div ref={box} />
-        <div className="r-html-stage" style={layout ? { width: layout.width * layout.scale, height: layout.height * layout.scale } : undefined}>
-          <Frame key={srcdoc} srcdoc={srcdoc} title={title} box={box} quotes={quotes} layout={layout} onLayout={setLayout} />
+      <div ref={box} />
+      <div className="r-html-scroll" data-page={(layout && !layout.plain) || undefined}>
+        <div className="r-html-stage" style={layout ? { width: layout.shown * layout.scale, height: layout.height * layout.scale } : undefined}>
+          <Frame key={`${dark}${srcdoc}`} srcdoc={srcdoc} title={title} box={box} quotes={quotes} layout={layout} onLayout={setLayout} />
           {layout && (
             <div className="r-html-links" style={{ transform: `scale(${layout.scale})` }}>
               {layout.areas.map((area, i) =>
@@ -78,13 +89,14 @@ function Frame({ srcdoc, title, box, quotes, layout, onLayout }: FrameProps) {
     let pending = 0;
     let observed: Document | null = null;
     let last = "";
+    let plain = false;
 
     const run = () => {
       pending = 0;
       const doc = ready(frame);
       const room = box.current?.clientWidth ?? 0;
       if (!doc || !room) return;
-      const next = measureFrame(frame, doc, room);
+      const next = measureFrame(frame, doc, room - (!plain && isDark() ? 2 * PAGE_PADDING : 0), plain);
       const key = JSON.stringify(next);
       if (key !== last) onLayout(next);
       last = key;
@@ -101,6 +113,7 @@ function Frame({ srcdoc, title, box, quotes, layout, onLayout }: FrameProps) {
       if (!doc || doc === observed) return;
       observed = doc;
       window.clearInterval(poll);
+      plain = takeAppLook(doc);
       doc.documentElement.toggleAttribute("data-quotes", quotesOpen.current);
       sizes.observe(doc.body);
       doc.querySelectorAll("img").forEach((img) => sizes.observe(img));
@@ -132,7 +145,7 @@ function Frame({ srcdoc, title, box, quotes, layout, onLayout }: FrameProps) {
     <iframe
       ref={ref}
       className="r-frame"
-      title={title}
+      aria-label={title}
       sandbox="allow-same-origin"
       referrerPolicy="no-referrer"
       srcDoc={srcdoc}
@@ -150,7 +163,7 @@ function ready(frame: HTMLIFrameElement): Document | null {
 
 /** Sizes the frame to its content. Only the stage around it takes part in the
  *  page's layout, so trying out sizes here never moves the reader. */
-function measureFrame(frame: HTMLIFrameElement, doc: Document, room: number): Layout {
+function measureFrame(frame: HTMLIFrameElement, doc: Document, room: number, plain: boolean): Layout {
   const root = doc.documentElement;
   const base = doc.querySelector("table") ? room : Math.min(room, TEXT_WIDTH);
   frame.style.width = `${base}px`;
@@ -164,7 +177,16 @@ function measureFrame(frame: HTMLIFrameElement, doc: Document, room: number): La
   // Content sized in vh grows with the frame. Follow it once.
   height = Math.min(MAX_HEIGHT, Math.max(height, natural()));
   frame.style.height = `${height}px`;
-  return { width, height, scale: Math.max(MIN_SCALE, Math.min(1, room / width)), areas: findAreas(doc) };
+  return { shown: plain ? width : contentWidth(doc, width), width, height, scale: Math.max(MIN_SCALE, Math.min(1, room / width)), areas: findAreas(doc), plain };
+}
+
+/** Mail held to the left by a width of its own leaves the rest of its page empty. */
+function contentWidth(doc: Document, width: number): number {
+  const range = doc.createRange();
+  range.selectNodeContents(doc.body);
+  const all = [range, ...doc.body.querySelectorAll("*")].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+  if (!all.length || Math.min(...all.map((r) => r.left)) > 1) return width;
+  return Math.min(width, Math.ceil(Math.max(...all.map((r) => r.right))));
 }
 
 function findAreas(doc: Document): Area[] {

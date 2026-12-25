@@ -271,6 +271,15 @@ button.r-msg-head:hover .r-msg-name {
 .r-people-toggle:hover {
   color: var(--text);
 }
+.r-unsubscribe {
+  display: flex;
+  flex: none;
+  gap: var(--s2);
+  padding-left: var(--s3);
+  border-left: 1px solid var(--line-strong);
+  color: var(--text-3);
+  line-height: 14px;
+}
 .r-details {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -375,13 +384,16 @@ button.r-msg-head:hover .r-msg-name {
   text-decoration-color: currentColor;
 }
 
-/* HTML mail: always a white page */
+/* HTML mail with a design of its own is a white page, as wide as its content.
+   Other mail looks like the app, see appLook.ts. */
 .r-html-scroll {
+  width: fit-content;
+  max-width: 100%;
   overflow: auto hidden;
-  background: #fff;
 }
-:root[data-theme="dark"] .r-html-scroll {
+:root[data-theme="dark"] .r-html-scroll[data-page] {
   padding: var(--s3);
+  background: #fff;
   border-radius: var(--radius);
 }
 .r-html-wait {
@@ -389,6 +401,7 @@ button.r-msg-head:hover .r-msg-name {
 }
 .r-html-stage {
   position: relative;
+  overflow: hidden;
   min-height: 24px;
 }
 .r-frame {
@@ -398,7 +411,6 @@ button.r-msg-head:hover .r-msg-name {
   width: 100%;
   height: 0;
   border: 0;
-  background: #fff;
   color-scheme: light;
   transform-origin: 0 0;
 }

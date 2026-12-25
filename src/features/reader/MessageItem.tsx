@@ -1,7 +1,7 @@
 import { ChevronDown, Copy, Ellipsis, Forward, ImageOff, Paperclip, Reply, ReplyAll } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar, Button, IconButton, Menu } from "../../components";
-import { call } from "../../lib/api";
+import { call, openUrlUnchecked } from "../../lib/api";
 import { useApp } from "../../lib/app";
 import { addressName, fullTime, shortTime } from "../../lib/format";
 import type { Account, Address, Message } from "../../lib/types";
@@ -9,7 +9,7 @@ import { Attachments, listed } from "./Attachments";
 import { HtmlBody } from "./HtmlBody";
 import { copyText } from "./links";
 import { contentIds, prepareHtml } from "./prepareHtml";
-import { mailtoDraft } from "../../lib/links";
+import { mailtoDraft, safeUrl } from "../../lib/links";
 import { isOwn, messageText, type ReplyKind } from "./reply";
 import { TextBody } from "./TextBody";
 
@@ -150,23 +150,17 @@ function BlockedImages({ message, onLoad }: { message: Message; onLoad: () => vo
 }
 
 const SHOWN = 3;
+/** GitHub adds the reason for a message as a recipient: "Review requested"
+ *  <review_requested@noreply.github.com>. Not a person, and next to Unsubscribe it reads like a state. */
+const isReason = ({ name, email }: Address) => email.toLowerCase() === `${name.trim().toLowerCase().replace(/ /g, "_")}@noreply.github.com`;
 
 function Recipients({ message, accounts }: { message: Message; accounts: Account[] }) {
   const [open, setOpen] = useState(false);
   const all = [...message.to, ...message.cc];
   const name = (a: Address) => (isOwn(a, accounts) ? "me" : addressName(a));
-  const more = all.length - SHOWN;
-  const line = all.length ? `To ${all.slice(0, SHOWN).map(name).join(", ")}${more > 0 ? ` and ${more} more` : ""}` : "No recipients shown";
-  const { unsubscribe } = message;
-
-  const leave = () => {
-    const { openLink, compose, fail } = useApp.getState();
-    if (!/^mailto:/i.test(unsubscribe!.trim())) return openLink(unsubscribe!, "Unsubscribe");
-    const draft = mailtoDraft(unsubscribe!);
-    if (!draft) return fail("The unsubscribe address in this message is not valid.");
-    compose({ ...draft, subject: draft.subject || "Unsubscribe", accountId: message.accountId });
-  };
-
+  const people = all.some((a) => !isReason(a)) ? all.filter((a) => !isReason(a)) : all;
+  const more = people.length - SHOWN;
+  const line = all.length ? `To ${people.slice(0, SHOWN).map(name).join(", ")}${more > 0 ? ` and ${more} more` : ""}` : "No recipients shown";
   return (
     <div className="r-people">
       <div className="r-people-line">
@@ -174,7 +168,7 @@ function Recipients({ message, accounts }: { message: Message; accounts: Account
           <span className="truncate">{line}</span>
           <ChevronDown size={13} className="r-chevron" aria-hidden />
         </button>
-        {unsubscribe && <button type="button" className="r-text-button" onClick={leave}>Unsubscribe</button>}
+        {message.unsubscribe && <Unsubscribe message={message} link={message.unsubscribe} />}
       </div>
       {open && (
         <dl className="r-details">
@@ -187,6 +181,32 @@ function Recipients({ message, accounts }: { message: Message; accounts: Account
         </dl>
       )}
     </div>
+  );
+}
+
+/** What was opened to unsubscribe, by message. Whether the sender acted on it cannot be known. */
+const left = new Map<number, string>();
+
+function Unsubscribe({ message, link }: { message: Message; link: string }) {
+  const [state, setState] = useState(left.get(message.id));
+  const done = (text: string) => {
+    left.set(message.id, text);
+    setState(text);
+  };
+  const leave = () => {
+    const { compose, fail } = useApp.getState();
+    const url = safeUrl(link);
+    if (url && url.protocol !== "mailto:") return void openUrlUnchecked(url.href).then(() => done("Unsubscribe page opened"), fail);
+    const draft = mailtoDraft(link);
+    if (!draft) return fail("The unsubscribe address in this message is not valid.");
+    compose({ ...draft, subject: draft.subject || "Unsubscribe", accountId: message.accountId });
+    done("Unsubscribe message started");
+  };
+  return (
+    <span className="r-unsubscribe">
+      <span role="status" hidden={!state}>{state}</span>
+      <button type="button" className="r-text-button" onClick={leave}>{state ? "Open again" : "Unsubscribe"}</button>
+    </span>
   );
 }
 
