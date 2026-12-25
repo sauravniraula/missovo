@@ -1,5 +1,5 @@
 //! The Missovo desktop shell: the window, the commands behind it and what the
-//! system sees (menu, notifications, Dock badge). The mail work is in `crates/`.
+//! system sees (menus, notifications, Dock badge). The mail work is in `crates/`.
 
 mod commands;
 mod dialog;
@@ -15,6 +15,8 @@ mod staged;
 mod state;
 #[cfg(test)]
 mod tests;
+#[cfg(target_os = "macos")]
+mod tray;
 mod window;
 
 use std::path::Path;
@@ -130,6 +132,11 @@ fn start(app: &mut App, database: &Path) -> Result<(), Box<dyn std::error::Error
     app.manage(state);
     window::create(app, settings.theme, stay_hidden)?;
     quit::install(app.handle());
+    #[cfg(target_os = "macos")]
+    if let Err(e) = tray::create(app.handle()) {
+        // The Dock icon still opens the window.
+        tracing::warn!("could not add the menu bar icon: {e}");
+    }
     #[cfg(target_os = "macos")]
     if stay_hidden {
         // Launching took the focus; this gives it back.

@@ -81,9 +81,10 @@ sign in again.
 ## Open it when the computer starts
 
 Turn this on under Settings, General. Missovo can also start in the background: no window, but
-mail, notifications and the MCP server run. Click the Dock icon to see the window. This works in
-the installed app only, not in development builds or from a mounted disk image. macOS lists it
-in System Settings, General, Login Items, where you can also turn it off.
+mail, notifications and the MCP server run. Click the icon in the menu bar or the Dock to
+see the window. This works in the installed app only, not in development builds or from a mounted
+disk image. macOS lists it in System Settings, General, Login Items, where you can also turn it
+off.
 
 ## Use it with AI
 
