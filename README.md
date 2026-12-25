@@ -172,3 +172,8 @@ npx wrangler pages deploy site --project-name missovo    # publish it
   malware.
 - The server's address is fixed. If its port is taken, Missovo tells you and you can choose
   another; then change the address in your AI apps too.
+
+## License
+
+[MIT](LICENSE). The website's font, Bricolage Grotesque, has its own license in
+`site/img/bricolage-LICENSE.txt`.
