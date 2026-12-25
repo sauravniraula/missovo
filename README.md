@@ -7,12 +7,19 @@ any IMAP and SMTP provider, and lets AI apps you choose use your mailbox through
 - Remote images stay blocked until you allow them, and mail is shown without scripts.
 - No AI of its own. You connect the AI app you already use, and decide what it may do.
 
-Built with Rust, Tauri 2 and React. Developed on macOS; other systems are untested.
+Built with Rust, Tauri 2 and React, for macOS and Linux.
+
+## Install it
+
+Download it from the [latest release](https://github.com/sauravniraula/missovo/releases/latest),
+which also says how to open it. There are files for Macs with Apple silicon and for Linux on
+x86-64 and ARM64.
 
 ## Run it
 
 You need Rust 1.90 or newer, Node 22 or newer and the Tauri command line tool
-(`cargo install tauri-cli --locked`). On macOS also the Xcode command line tools.
+(`cargo install tauri-cli --locked`). On macOS also the Xcode command line tools, on Linux the
+packages listed in `.github/workflows/release.yml`.
 
 ```sh
 npm install
@@ -150,7 +157,17 @@ reads to its own AI provider. That is between you and that app, so connect only 
 
 Mail, attachments and drafts are stored in `~/Library/Application Support/Missovo`, readable by
 your user account but not encrypted by Missovo; use FileVault for that. Passwords and tokens are
-in the macOS keychain.
+in the macOS keychain, or the Secret Service (GNOME Keyring, KWallet) on Linux. There, the mail is
+in `~/.local/share/Missovo`.
+
+## Release a new version
+
+1. Raise `version` in `Cargo.toml` and add the notes as `docs/releases/<version>.md`. Merge both.
+2. On GitHub, open Actions, Release and run the workflow on `main`. It tests and builds
+   everything, then makes the tag and the release. If anything fails, nothing is published.
+
+The Google registration comes from the repository secrets `MISSOVO_GOOGLE_CLIENT_ID` and
+`MISSOVO_GOOGLE_CLIENT_SECRET`.
 
 ## Website
 
@@ -164,7 +181,7 @@ npx wrangler pages deploy site --project-name missovo    # publish it
 
 ## Known limits
 
-- macOS only for now.
+- No Windows version. Linux is tested automatically only.
 - No calendar, no contacts app, no rules, no PGP or S/MIME.
 - Snoozing and scheduled sending happen in Missovo, so it has to be running. Closing the window
   keeps it running; Cmd+Q quits it.

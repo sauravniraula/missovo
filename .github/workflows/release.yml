@@ -1,0 +1,173 @@
+# Builds Missovo and publishes it as a GitHub release.
+#
+# Run it by hand on main: raise the version in Cargo.toml, add the notes as
+# docs/releases/<version>.md, merge, then Actions, Release, Run workflow.
+# The tag is made last, so a failed build leaves nothing behind.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release. Off builds and tests only.
+        type: boolean
+        default: true
+  # Tries the workflow out; never publishes.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/smoke-linux.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  # Also what a local build uses.
+  TAURI: "@tauri-apps/cli@2.11.4"
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          echo "Version $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          test -s "docs/releases/$version.md" || { echo "::error::docs/releases/$version.md is missing"; exit 1; }
+          if [ "$PUBLISH" = true ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Releases are made from main"; exit 1; }
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" >/dev/null 2>&1; then
+              echo "::error::v$version already exists. Raise the version in Cargo.toml."; exit 1
+            fi
+          fi
+
+  macos:
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: npm ci
+      # No build cache: it would hold the Google client secret.
+      - name: Build
+        env:
+          MISSOVO_GOOGLE_CLIENT_ID: ${{ secrets.MISSOVO_GOOGLE_CLIENT_ID }}
+          MISSOVO_GOOGLE_CLIENT_SECRET: ${{ secrets.MISSOVO_GOOGLE_CLIENT_SECRET }}
+        run: |
+          test -n "$MISSOVO_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
+          npx --yes "$TAURI" build --target aarch64-apple-darwin --bundles app,dmg
+      - name: Check
+        run: |
+          bundle=target/aarch64-apple-darwin/release/bundle
+          codesign --verify --deep --strict "$bundle/macos/Missovo.app"
+          lipo -archs "$bundle/macos/Missovo.app/Contents/MacOS/missovo" | grep -qx arm64
+          mkdir out && cp "$bundle"/dmg/*.dmg out/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-arm64
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    # The oldest system with the web view Tauri needs. A program built on it also
+    # runs on newer ones, not the other way round.
+    container: ubuntu:22.04
+    timeout-minutes: 90
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl file git pkg-config python3 xdg-utils \
+            libayatana-appindicator3-dev librsvg2-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev \
+            dbus-x11 imagemagick openbox wmctrl xvfb
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Test
+        run: cargo test --workspace --exclude missovo-e2e
+      - name: Build
+        env:
+          MISSOVO_GOOGLE_CLIENT_ID: ${{ secrets.MISSOVO_GOOGLE_CLIENT_ID }}
+          MISSOVO_GOOGLE_CLIENT_SECRET: ${{ secrets.MISSOVO_GOOGLE_CLIENT_SECRET }}
+        run: |
+          test -n "$MISSOVO_GOOGLE_CLIENT_ID" || { echo "::error::The Google client is not set"; exit 1; }
+          npx --yes "$TAURI" build --bundles deb,appimage
+      - name: Install it, open it, close it
+        run: |
+          mkdir out screens
+          cp target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage out/
+          SCREENS=$PWD/screens sh scripts/smoke-linux.sh out/*.deb out/*.AppImage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ matrix.arch }}
+          path: screens/*
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: [version, macos, linux]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          pattern: "{macos,linux}-*"
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cd out
+          ls -l
+          set -- *
+          [ $# = 5 ] || { echo "::error::Expected 5 files, found $#"; exit 1; }
+          sha256sum -- "$@" > SHA256SUMS
+          gh release create "v$VERSION" "$@" SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Missovo $VERSION" --notes-file "../docs/releases/$VERSION.md"
