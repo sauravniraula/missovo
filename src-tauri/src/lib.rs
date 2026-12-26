@@ -75,13 +75,14 @@ pub fn run() {
                 api.prevent_close();
                 // On macOS the app keeps running, and syncing, without its
                 // window. Elsewhere this quits it, once drafts are saved.
-                if !cfg!(target_os = "macos") {
-                    quit::request(window.app_handle());
-                } else if window.is_fullscreen().unwrap_or(false) {
+                #[cfg(not(target_os = "macos"))]
+                quit::request(window.app_handle());
+                #[cfg(target_os = "macos")]
+                if window.is_fullscreen().unwrap_or(false) {
                     // Hiding a full screen window leaves a black screen behind.
                     let _ = window.set_fullscreen(false);
                 } else {
-                    let _ = window.hide();
+                    window::hide(window.app_handle());
                 }
             }
         })
@@ -145,13 +146,13 @@ fn start(app: &mut App, database: &Path) -> Result<(), Box<dyn std::error::Error
     quit::install(app.handle());
     #[cfg(target_os = "macos")]
     if let Err(e) = tray::create(app.handle()) {
-        // The Dock icon still opens the window.
+        // The app then stays in the Dock, which still opens the window.
         tracing::warn!("could not add the menu bar icon: {e}");
     }
     #[cfg(target_os = "macos")]
     if stay_hidden {
-        // Launching took the focus; this gives it back.
-        let _ = app.handle().hide();
+        // Launching took the focus and a place in the Dock.
+        window::hide(app.handle());
     }
 
     let handle = app.handle().clone();

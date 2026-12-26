@@ -102,8 +102,9 @@ sign in again.
 ## Open it when the computer starts
 
 Turn this on under Settings, General. Opentelex can also start in the background: no window, but
-mail, notifications and the MCP server run. Click the icon in the menu bar or the Dock to
-see the window. This works in the installed app only, not in development builds or from a mounted
+mail, notifications and the MCP server run. On a Mac it is then in the menu bar only, not in the
+Dock, just as after closing the window. Click the icon there, or open the app again, to see the
+window. This works in the installed app only, not in development builds or from a mounted
 disk image. macOS lists it in System Settings, General, Login Items, where you can also turn it
 off.
 
