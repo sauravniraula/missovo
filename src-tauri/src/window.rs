@@ -10,6 +10,8 @@ use tauri::{App, AppHandle, Manager, Runtime, Url, WebviewWindowBuilder};
 
 use crate::APP_NAME;
 use crate::commands::settings::Theme;
+#[cfg(target_os = "macos")]
+use crate::tray;
 
 pub const MAIN: &str = "main";
 /// The window appears by then even if the page never finishes loading.
@@ -120,9 +122,29 @@ fn may_load(url: &Url, dev_server: Option<&Url>) -> bool {
     }
 }
 
+/// Closes the window while the app keeps running. It leaves the Dock too, as
+/// long as the icon in the menu bar is there to open it again.
+#[cfg(target_os = "macos")]
+pub fn hide<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        let _ = window.hide();
+    }
+    // Gives the focus back to the previous app.
+    let _ = app.hide();
+    if app.tray_by_id(tray::ID).is_some()
+        && let Err(e) = app.set_activation_policy(tauri::ActivationPolicy::Accessory)
+    {
+        tracing::warn!("could not leave the Dock: {e}");
+    }
+}
+
 pub fn show<R: Runtime>(app: &AppHandle<R>) {
     #[cfg(target_os = "macos")]
-    let _ = app.show();
+    {
+        // Back in the Dock first: only then can the app have the menu bar.
+        let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
+        let _ = app.show();
+    }
     if let Some(window) = app.get_webview_window(MAIN) {
         let _ = window.unminimize();
         let _ = window.show();

@@ -8,12 +8,14 @@ use tauri::{AppHandle, Runtime};
 use crate::APP_NAME;
 use crate::menu;
 
+pub const ID: &str = "main";
+
 /// brand/menu-bar.svg at twice the 18 points macOS shows it at.
 const ICON: Image<'_> = tauri::include_image!("./icons/menu-bar.png");
 
 /// Call on the main thread. Clicks arrive in `menu::on_event`.
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    TrayIconBuilder::new()
+    TrayIconBuilder::with_id(ID)
         // As a template, macOS colours it to suit the menu bar.
         .icon_templated(ICON)
         .tooltip(APP_NAME)

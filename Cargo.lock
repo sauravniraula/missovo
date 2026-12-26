@@ -3355,7 +3355,7 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "opentelex"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3390,7 +3390,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-auth"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "base64 0.23.1",
  "futures-util",
@@ -3410,7 +3410,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "rusqlite",
  "serde",
@@ -3422,7 +3422,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-e2e"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "mail-builder",
  "opentelex-auth",
@@ -3435,7 +3435,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-mcp"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "async-trait",
  "axum",
@@ -3462,7 +3462,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-mime"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "ammonia",
  "cssparser",
@@ -3477,7 +3477,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-smtp"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "base64 0.23.1",
  "opentelex-core",
@@ -3489,7 +3489,7 @@ dependencies = [
 
 [[package]]
 name = "opentelex-sync"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "base64 0.23.1",
  "bytes",
